@@ -206,12 +206,18 @@ class _SpeciesScreenState extends State<SpeciesScreen> {
                                     children: [
                                       Icon(Icons.check_circle_rounded, color: GL.green, size: 18),
                                       SizedBox(width: 6),
-                                      Text('Seçili', style: TextStyle(fontWeight: FontWeight.w800, color: GL.greenDark)),
+                                      Flexible(
+                                        child: Text('Seçili',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(fontWeight: FontWeight.w800, color: GL.greenDark)),
+                                      ),
                                     ],
                                   )
                                 : const Center(
                                     key: ValueKey('choose'),
-                                    child: Text('Bu bitki bu', style: TextStyle(fontWeight: FontWeight.w800)),
+                                    child: Text('Bu bitki bu',
+                                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800)),
                                   ),
                           ),
                         ),
