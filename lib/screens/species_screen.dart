@@ -184,25 +184,40 @@ class _SpeciesScreenState extends State<SpeciesScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                 child: Row(
                   children: [
-                    if (!isChosen) ...[
-                      Expanded(
-                        child: Glass(
-                          key: const ValueKey('choose-candidate'),
-                          radius: 18,
-                          padding: EdgeInsets.zero,
-                          onTap: () {
-                            obs.chosen = obs.candidates.indexOf(c);
-                            store.updateObservation(obs);
-                            showGLSnack(context, 'Tanıma ${c.displayName} olarak işaretlendi.');
-                          },
-                          child: const SizedBox(
-                            height: 54,
-                            child: Center(child: Text('Bu bitki bu', style: TextStyle(fontWeight: FontWeight.w800))),
+                    Expanded(
+                      child: Glass(
+                        key: const ValueKey('choose-candidate'),
+                        radius: 18,
+                        padding: EdgeInsets.zero,
+                        onTap: isChosen
+                            ? null
+                            : () {
+                                obs.chosen = obs.candidates.indexOf(c);
+                                store.updateObservation(obs);
+                              },
+                        child: SizedBox(
+                          height: 54,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            child: isChosen
+                                ? const Row(
+                                    key: ValueKey('chosen'),
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.check_circle_rounded, color: GL.green, size: 18),
+                                      SizedBox(width: 6),
+                                      Text('Seçili', style: TextStyle(fontWeight: FontWeight.w800, color: GL.greenDark)),
+                                    ],
+                                  )
+                                : const Center(
+                                    key: ValueKey('choose'),
+                                    child: Text('Bu bitki bu', style: TextStyle(fontWeight: FontWeight.w800)),
+                                  ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                    ],
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       flex: 2,
                       child: GreenButton(
