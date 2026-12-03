@@ -1,21 +1,21 @@
 feature,area,priority,original,clone,notes
-Fotoğraf çek / galeriden seç,tanıma,must,yes,no,
-Fotoğraf başına organ etiketi (yaprak/çiçek/meyve/kabuk/otomatik),tanıma,must,yes,no,
-Birden fazla fotoğraf (en fazla 5),tanıma,must,yes,no,
-Yüzde skorlu aday listesi,tanıma,must,yes,no,
-Adaylar için benzer görseller,tanıma,should,yes,no,API include-related-images
-Güven seviyesi uyarısı (düşük skor),tanıma,should,yes,no,
-Bitki değil / kota / çevrimdışı hata durumları,tanıma,must,yes,no,
-Tür sayfası: aile / cins / isimler,tür,must,yes,no,
-Tür galerisi,tür,should,yes,no,iNaturalist açık lisanslı fotolar
-GBIF / POWO bağlantıları,tür,could,yes,no,
-Gözlem kaydı (foto + tarih + tür + skor),gözlem,must,yes,no,
-Gözlem konumu,gözlem,should,yes,no,izinli
-Gözlem listesi,gözlem,must,yes,no,
-Gözlemler haritası,gözlem,should,yes,no,OpenStreetMap
-Yeniden tanı,gözlem,should,yes,no,
-Gözlem silme,gözlem,must,yes,no,
+Fotoğraf çek / galeriden seç,tanıma,must,yes,yes,
+Fotoğraf başına organ etiketi (yaprak/çiçek/meyve/kabuk/otomatik),tanıma,must,yes,yes,
+Birden fazla fotoğraf (en fazla 5),tanıma,must,yes,yes,
+Yüzde skorlu aday listesi,tanıma,must,yes,yes,
+Adaylar için benzer görseller,tanıma,should,yes,yes,API include-related-images
+Güven seviyesi uyarısı (düşük skor),tanıma,should,yes,yes,
+Bitki değil / kota / çevrimdışı hata durumları,tanıma,must,yes,yes,
+Tür sayfası: aile / cins / isimler,tür,must,yes,yes,
+Tür galerisi,tür,should,yes,yes,iNaturalist açık lisanslı fotolar
+GBIF / POWO bağlantıları,tür,could,yes,yes,
+Gözlem kaydı (foto + tarih + tür + skor),gözlem,must,yes,yes,
+Gözlem konumu,gözlem,should,yes,yes,izinli
+Gözlem listesi,gözlem,must,yes,yes,
+Gözlemler haritası,gözlem,should,yes,yes,OpenStreetMap
+Yeniden tanı,gözlem,should,yes,yes,
+Gözlem silme,gözlem,must,yes,yes,
 Bölgesel flora seçimi,ayarlar,could,yes,skip,Ev bitkisi uygulaması için 'all' yeterli
 Topluluk oylaması / gruplar / yorumlar,topluluk,could,yes,skip,Onların ağı ve kullanıcıları
 Çevrimdışı tanıma,tanıma,could,yes,skip,Cihaz içi model onlara ait
-Tanınan türü bitkilerime ekle + sulama alarmı,green-life,must,no,no,Green Life'ın farkı
+Tanınan türü bitkilerime ekle + sulama alarmı,green-life,must,no,yes,Green Life'ın farkı
