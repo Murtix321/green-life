@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:green_life/data/care_db.dart';
 import 'package:green_life/main.dart';
+import 'package:green_life/models/observation.dart';
 import 'package:green_life/models/plant.dart';
+import 'package:green_life/services/location.dart';
+import 'package:green_life/services/photos.dart';
+import 'package:green_life/services/plant_id.dart';
 import 'package:green_life/services/store.dart';
 import 'package:green_life/services/weather.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +24,58 @@ Plant _plant({int every = 7, int wateredAgo = 0}) => Plant(
       temperature: '',
       tip: '',
     );
+
+
+const _plantNetSample = """
+{
+  "query": {"project": "all", "organs": ["leaf", "flower"]},
+  "predictedOrgans": [{"image": "a", "filename": "foto0.jpg", "organ": "leaf", "score": 0.9}],
+  "language": "tr",
+  "preferedReferential": "k-world-flora",
+  "bestMatch": "Spathiphyllum wallisii Regel",
+  "results": [
+    {
+      "score": 0.12,
+      "species": {
+        "scientificNameWithoutAuthor": "Anthurium andraeanum",
+        "scientificNameAuthorship": "Linden ex André",
+        "genus": {"scientificNameWithoutAuthor": "Anthurium"},
+        "family": {"scientificNameWithoutAuthor": "Araceae"},
+        "commonNames": ["Flamingo çiçeği"]
+      },
+      "gbif": {"id": "2872557"},
+      "images": []
+    },
+    {
+      "score": 0.87,
+      "species": {
+        "scientificNameWithoutAuthor": "Spathiphyllum wallisii",
+        "scientificNameAuthorship": "Regel",
+        "genus": {"scientificNameWithoutAuthor": "Spathiphyllum"},
+        "family": {"scientificNameWithoutAuthor": "Araceae"},
+        "commonNames": ["Barış çiçeği", "Spatifilyum"]
+      },
+      "gbif": {"id": "2868323"},
+      "powo": {"id": "87382-1"},
+      "images": [
+        {"organ": "flower", "author": "Ayşe K.", "license": "cc-by-sa",
+         "url": {"o": "https://x/o.jpg", "m": "https://x/m.jpg", "s": "https://x/s.jpg"}},
+        {"organ": "leaf", "url": {"s": "https://x/s2.jpg"}}
+      ]
+    },
+    {"score": 0.01, "species": {"scientificNameWithoutAuthor": ""}}
+  ],
+  "version": "2025-01-17 (7.3)",
+  "remainingIdentificationRequests": 498
+}
+""";
+
+List<IdCandidate> _fakeCandidates() => [
+      const IdCandidate('Spathiphyllum wallisii', 'Barış çiçeği', 'Araceae', .87,
+          genus: 'Spathiphyllum', commonNames: ['Barış çiçeği'], gbifId: '2868323',
+          images: [RefImage('assets/plants/baris.webp', organ: 'leaf')]),
+      const IdCandidate('Anthurium andraeanum', 'Flamingo çiçeği', 'Araceae', .09, genus: 'Anthurium'),
+    ];
 
 /// Uygulamayı başlatıp ayarlanmış süre kadar ilerletir (sonsuz animasyonlar yüzünden pumpAndSettle kullanılmaz).
 Future<void> _go(WidgetTester t, [int ms = 900]) async {
@@ -88,6 +144,73 @@ void main() {
       expect(const WeatherNow(20, 22, 25).tip, contains('kuru'));
       expect(const WeatherNow(2, 4, 60).tip, contains('soğuk'));
       expect(const WeatherNow(20, 22, 55).tip, contains('ideal'));
+    });
+  });
+
+  group('Pl@ntNet tanıma', () {
+    test('yanıt adaylara çevrilir, skora göre sıralanır, boş adlar atlanır', () {
+      final list = PlantIdService.parse(_plantNetSample);
+      expect(list.length, 2);
+      final b = list.first;
+      expect(b.scientific, 'Spathiphyllum wallisii');
+      expect(b.author, 'Regel');
+      expect(b.commonName, 'Barış çiçeği');
+      expect(b.commonNames, hasLength(2));
+      expect(b.genus, 'Spathiphyllum');
+      expect(b.family, 'Araceae');
+      expect(b.percent, 87);
+      expect(b.confidence, Confidence.high);
+      expect(b.gbifId, '2868323');
+      expect(b.powoId, '87382-1');
+      expect(b.images.map((e) => e.url), ['https://x/m.jpg', 'https://x/s2.jpg']);
+      expect(b.images.first.organ, 'flower');
+      expect(b.images.first.credit, 'Ayşe K. · cc-by-sa');
+      expect(list.last.confidence, Confidence.low);
+    });
+
+    test('güven seviyeleri', () {
+      expect(const IdCandidate('a', null, null, .5).confidence, Confidence.high);
+      expect(const IdCandidate('a', null, null, .2).confidence, Confidence.medium);
+      expect(const IdCandidate('a', null, null, .19).confidence, Confidence.low);
+    });
+
+    test('tanıma kaydı JSON ile kayıpsız saklanır', () {
+      final o = Observation(
+        id: 'o1',
+        createdAt: DateTime(2026, 12, 3, 10, 5),
+        photos: [IdPhoto('/a.jpg', Organ.leaf), IdPhoto('/b.jpg', Organ.flower)],
+        candidates: PlantIdService.parse(_plantNetSample),
+        lat: 41.0,
+        lon: 29.0,
+        chosen: 1,
+        plantId: 'p1',
+      );
+      final back = Observation.fromJson(o.toJson());
+      expect(back.photos.map((p) => p.organ), [Organ.leaf, Organ.flower]);
+      expect(back.candidates.first.images.first.credit, 'Ayşe K. · cc-by-sa');
+      expect(back.best!.scientific, 'Anthurium andraeanum');
+      expect(back.hasLocation, isTrue);
+      expect(back.plantId, 'p1');
+    });
+
+    test('anahtar yoksa anlaşılır hata verir', () async {
+      PlantIdService.debugOverride = null;
+      if (PlantIdService.hasPlantNet) return;
+      expect(() => PlantIdService.identify([IdPhoto('/x.jpg')]), throwsA(isA<PlantIdException>()));
+    });
+
+    test('store: tanıma ekle, seç, sil ve kalıcı', () async {
+      SharedPreferences.setMockInitialValues({});
+      final s = AppStore();
+      await s.load();
+      await s.signIn(name: 'Ayşe', email: 'a@b.co');
+      final o = s.addObservation([IdPhoto('/a.jpg', Organ.flower)], _fakeCandidates(), lat: 41, lon: 29);
+      expect(s.observations.single.best!.percent, 87);
+      final s2 = AppStore();
+      await s2.load();
+      expect(s2.observations.single.photos.single.organ, Organ.flower);
+      s.removeObservation(o);
+      expect(s.observations, isEmpty);
     });
   });
 
@@ -243,6 +366,104 @@ void main() {
       await t.tap(find.byKey(const ValueKey('height-save')));
       await _go(t, 1500);
       expect(store.byId('ornek-baris')!.currentHeight, 35);
+      await _go(t, 2000);
+    });
+    testWidgets('tanıma akışı: 2 foto + organ → sonuçlar → tür → bitkilerime ekle → tanımalarım', (t) async {
+      t.view.physicalSize = const Size(1080, 2340);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      List<IdPhoto>? sent;
+      PlantIdService.debugOverride = (photos) async {
+        sent = photos;
+        return _fakeCandidates();
+      };
+      var n = 0;
+      PhotoService.debugPick = (_) async => '/yok/foto${n++}.jpg';
+      LocationService.debugOverride = () async => (lat: 41.02, lon: 28.98);
+      addTearDown(() {
+        PlantIdService.debugOverride = null;
+        PhotoService.debugPick = null;
+        LocationService.debugOverride = null;
+      });
+
+      final store = AppStore();
+      await store.load();
+      await store.signIn(name: 'Ayşe', email: 'a@b.co');
+      await t.pumpWidget(GreenLifeApp(store: store));
+      await _go(t, 1200);
+
+      await t.tap(find.byTooltip('Bitki tara'));
+      await _go(t, 1200);
+      expect(find.text('Bitkini tanıyalım'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('scan-gallery')));
+      await _go(t, 800);
+      await t.tap(find.byKey(const ValueKey('organ-leaf')));
+      await _go(t, 300);
+      await t.tap(find.byKey(const ValueKey('add-photo-more')));
+      await _go(t, 800);
+      await t.tap(find.text('Galeriden seç').last);
+      await _go(t, 800);
+      await t.tap(find.byKey(const ValueKey('organ-flower')));
+      await _go(t, 300);
+      expect(find.byKey(const ValueKey('thumb-1')), findsOneWidget);
+
+      await t.tap(find.byKey(const ValueKey('scan-identify')));
+      await _go(t, 1800);
+      expect(sent!.map((p) => p.organ), [Organ.leaf, Organ.flower]);
+      expect(find.text('Sonuçlar'), findsOneWidget);
+      expect(find.text('Barış çiçeği'), findsOneWidget);
+      expect(find.text('%87'), findsOneWidget);
+      expect(find.text('Yüksek güven'), findsOneWidget);
+      expect(store.observations.single.hasLocation, isTrue);
+
+      // Diğer olasılık → tür sayfası → "Bu bitki bu"
+      await t.ensureVisible(find.byKey(const ValueKey('candidate-Anthurium andraeanum')));
+      await _go(t, 400);
+      await t.tap(find.byKey(const ValueKey('candidate-Anthurium andraeanum')));
+      await _go(t, 1500);
+      expect(find.text('Flamingo çiçeği'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('choose-candidate')));
+      await _go(t, 600);
+      expect(store.observations.single.best!.scientific, 'Anthurium andraeanum');
+      await t.tap(find.byTooltip('Geri'));
+      await _go(t, 1500);
+      expect(find.text('Düşük güven'), findsOneWidget);
+      expect(find.byKey(const ValueKey('low-confidence')), findsOneWidget);
+
+      // Bitkilerime ekle → bitki detayı
+      final before = store.plants.length;
+      await t.tap(find.byKey(const ValueKey('add-identified')));
+      await _go(t, 2000);
+      expect(store.plants.length, before + 1);
+      expect(store.observations.single.plantId, isNotNull);
+      expect(find.text('Bakım özeti'), findsOneWidget);
+      await _go(t, 4000);
+    });
+
+    testWidgets('tanımalarım: liste ve boş durum', (t) async {
+      t.view.physicalSize = const Size(1080, 2340);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      final store = AppStore();
+      await store.load();
+      await store.signIn(name: 'Ayşe', email: 'a@b.co');
+      await t.pumpWidget(GreenLifeApp(store: store));
+      await _go(t, 1200);
+      await t.tap(find.byTooltip('Tanımalarım'));
+      await _go(t, 1200);
+      expect(find.text('Tanıdığın bitkiler burada birikir.'), findsOneWidget);
+      await t.tap(find.byTooltip('Geri'));
+      await _go(t, 1200);
+
+      store.addObservation([IdPhoto('/yok.jpg', Organ.leaf)], _fakeCandidates());
+      await _go(t, 300);
+      await t.tap(find.byTooltip('Tanımalarım'));
+      await _go(t, 1500);
+      expect(find.text('1 tanıma · 0 tanesi haritada'), findsOneWidget);
+      expect(find.text('Barış çiçeği'), findsOneWidget);
+      await t.tap(find.text('Barış çiçeği'));
+      await _go(t, 1500);
+      expect(find.text('Sonuçlar'), findsOneWidget);
       await _go(t, 2000);
     });
   });

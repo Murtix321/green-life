@@ -6,6 +6,7 @@ import '../services/store.dart';
 import '../services/weather.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
+import 'observations_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -19,7 +20,7 @@ class ProfileScreen extends StatelessWidget {
     'Paşa kılıcı (orta boy) — Mokkie, Wikimedia Commons (kamu malı)',
     'Orkide — Nielbert Raner, iNaturalist (CC BY)',
     'Arka plan yaprakları — Jacqui Geux, Wesley Webb, iNaturalist (CC BY)',
-    'Bitki verisi: Pl@ntNet, iNaturalist, Vikipedi · Hava: Open-Meteo',
+    'Bitki tanıma: Pl@ntNet · Bitki verisi: iNaturalist, Vikipedi · Hava: Open-Meteo · Harita: © OpenStreetMap katkıcıları',
   ];
 
   @override
@@ -98,6 +99,29 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Glass(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                ListTile(
+                  key: const ValueKey('open-observations'),
+                  leading: const Icon(Icons.history_rounded, color: GL.greenDark),
+                  title: const Text('Tanımalarım', style: TextStyle(fontWeight: FontWeight.w700)),
+                  trailing: Text('${store.observations.length}', style: const TextStyle(fontWeight: FontWeight.w800, color: GL.greenDark)),
+                  onTap: () => Navigator.of(context).push(glRoute(const ObservationsScreen())),
+                ),
+                SwitchListTile(
+                  key: const ValueKey('location-switch'),
+                  value: store.saveLocation,
+                  onChanged: store.setSaveLocation,
+                  secondary: const Icon(Icons.place_outlined, color: GL.greenDark),
+                  title: const Text('Tanımalarda konum kaydet', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Tanıdığın bitkileri haritada görmek için. Konum yalnızca telefonunda saklanır.'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Glass(
             child: Row(
               children: [
                 Icon(PlantIdService.hasPlantNet ? Icons.check_circle_rounded : Icons.info_outline_rounded, color: GL.greenDark),
@@ -106,7 +130,7 @@ class ProfileScreen extends StatelessWidget {
                   child: Text(
                     PlantIdService.hasPlantNet
                         ? 'Fotoğrafla bitki tanıma açık (Pl@ntNet).'
-                        : 'Fotoğrafla tanıma için Pl@ntNet anahtarı eklenmedi. Bitkileri "Bitki ara" ile ekleyebilirsin.',
+                        : 'Fotoğrafla tanıma henüz açık değil (Pl@ntNet anahtarı yok). Bitkileri "Bitki ara" ile ekleyebilirsin.',
                     style: const TextStyle(fontSize: 13, height: 1.4),
                   ),
                 ),

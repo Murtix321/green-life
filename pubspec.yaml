@@ -1,7 +1,7 @@
 name: green_life
 description: "Green Life - ev bitkileri için sulama alarmı, bakım rehberi ve büyüme takibi."
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -16,6 +16,10 @@ dependencies:
   image_picker: ^1.1.2
   http: ^1.2.2
   path_provider: ^2.1.4
+  geolocator: ^13.0.1
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:

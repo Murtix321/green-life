@@ -89,6 +89,8 @@ def patch_manifest():
         '\n    <uses-permission android:name="android.permission.INTERNET"/>'
         '\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>'
         '\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>'
+        '\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>'
+        '\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>'
     )
     if "POST_NOTIFICATIONS" not in s:
         s = re.sub(r"(<manifest[^>]*>)", r"\1" + perms, s, count=1)
@@ -106,6 +108,18 @@ def patch_manifest():
     """
     if "ScheduledNotificationReceiver" not in s:
         s = s.replace("</application>", receivers + "</application>", 1)
+    queries = """
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+"""
+    if "android.intent.action.VIEW" not in s.split("<application")[0] and "<queries>" not in s:
+        s = s.replace("</manifest>", queries + "</manifest>", 1)
+    elif "<queries>" in s and 'android:scheme="https"' not in s:
+        s = s.replace("<queries>", "<queries>\n        <intent>\n            <action android:name=\"android.intent.action.VIEW\" />\n            <data android:scheme=\"https\" />\n        </intent>", 1)
     s = s.replace('android:label="green_life"', 'android:label="Green Life"')
     manifest.write_text(s)
     print("manifest düzenlendi")

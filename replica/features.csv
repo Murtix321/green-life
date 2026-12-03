@@ -1,0 +1,21 @@
+feature,area,priority,original,clone,notes
+Fotoğraf çek / galeriden seç,tanıma,must,yes,no,
+Fotoğraf başına organ etiketi (yaprak/çiçek/meyve/kabuk/otomatik),tanıma,must,yes,no,
+Birden fazla fotoğraf (en fazla 5),tanıma,must,yes,no,
+Yüzde skorlu aday listesi,tanıma,must,yes,no,
+Adaylar için benzer görseller,tanıma,should,yes,no,API include-related-images
+Güven seviyesi uyarısı (düşük skor),tanıma,should,yes,no,
+Bitki değil / kota / çevrimdışı hata durumları,tanıma,must,yes,no,
+Tür sayfası: aile / cins / isimler,tür,must,yes,no,
+Tür galerisi,tür,should,yes,no,iNaturalist açık lisanslı fotolar
+GBIF / POWO bağlantıları,tür,could,yes,no,
+Gözlem kaydı (foto + tarih + tür + skor),gözlem,must,yes,no,
+Gözlem konumu,gözlem,should,yes,no,izinli
+Gözlem listesi,gözlem,must,yes,no,
+Gözlemler haritası,gözlem,should,yes,no,OpenStreetMap
+Yeniden tanı,gözlem,should,yes,no,
+Gözlem silme,gözlem,must,yes,no,
+Bölgesel flora seçimi,ayarlar,could,yes,skip,Ev bitkisi uygulaması için 'all' yeterli
+Topluluk oylaması / gruplar / yorumlar,topluluk,could,yes,skip,Onların ağı ve kullanıcıları
+Çevrimdışı tanıma,tanıma,could,yes,skip,Cihaz içi model onlara ait
+Tanınan türü bitkilerime ekle + sulama alarmı,green-life,must,no,no,Green Life'ın farkı

@@ -8,6 +8,7 @@ import '../widgets/glass.dart';
 import '../widgets/plant_visual.dart';
 import 'plant_detail_screen.dart';
 import 'plants_screen.dart';
+import 'observations_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final VoidCallback onScan;
@@ -34,6 +35,12 @@ class HomeScreen extends StatelessWidget {
           Row(
             children: [
               GlassIconButton(icon: Icons.center_focus_strong_rounded, tooltip: 'Bitki tara', onTap: onScan),
+              const SizedBox(width: 8),
+              GlassIconButton(
+                icon: Icons.history_rounded,
+                tooltip: 'Tanımalarım',
+                onTap: () => Navigator.of(context).push(glRoute(const ObservationsScreen())),
+              ),
               const Spacer(),
               GlassIconButton(
                 icon: Icons.notifications_none_rounded,

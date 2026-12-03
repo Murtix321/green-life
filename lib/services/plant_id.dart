@@ -4,22 +4,15 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../data/care_db.dart';
+import '../models/observation.dart';
 import '../models/plant.dart';
+
+export '../models/observation.dart' show IdCandidate, IdPhoto, Organ, OrganText, RefImage, Confidence, ConfidenceText;
 
 /// API anahtarları kodun içine yazılmaz; çalıştırırken verilir:
 /// flutter run --dart-define=PLANTNET_KEY=xxx --dart-define=PERENUAL_KEY=yyy
 const plantNetKey = String.fromEnvironment('PLANTNET_KEY');
 const perenualKey = String.fromEnvironment('PERENUAL_KEY');
-
-class IdCandidate {
-  final String scientific;
-  final String? commonName;
-  final String? family;
-  final double score; // 0..1
-  const IdCandidate(this.scientific, this.commonName, this.family, this.score);
-
-  int get percent => (score * 100).round();
-}
 
 class PlantIdException implements Exception {
   final String message;
@@ -29,66 +22,118 @@ class PlantIdException implements Exception {
 }
 
 class PlantIdService {
-  static bool get hasPlantNet => plantNetKey.isNotEmpty;
+  static bool get hasPlantNet => plantNetKey.isNotEmpty || debugOverride != null;
 
-  /// Pl@ntNet ile fotoğraftan tanıma (ücretsiz: günde 500 tanıma).
-  static Future<List<IdCandidate>> identify(File image) async {
-    if (!hasPlantNet) {
+  /// Testlerde gerçek API yerine kullanılır.
+  static Future<List<IdCandidate>> Function(List<IdPhoto> photos)? debugOverride;
+
+  /// Pl@ntNet ile tanıma (ücretsiz: günde 500). En fazla 5 fotoğraf, her biri organ etiketli.
+  static Future<List<IdCandidate>> identify(List<IdPhoto> photos) async {
+    if (photos.isEmpty) throw PlantIdException('En az bir fotoğraf ekle.');
+    final o = debugOverride;
+    if (o != null) return o(photos);
+    if (plantNetKey.isEmpty) {
       throw PlantIdException(
-        'Pl@ntNet API anahtarı eklenmemiş. my.plantnet.org adresinden ücretsiz anahtar alıp '
-        '--dart-define=PLANTNET_KEY=... ile çalıştır.',
+        'Fotoğrafla tanıma için Pl@ntNet anahtarı henüz eklenmemiş. '
+        'Şimdilik bitkini "Listeden seç" ile ekleyebilirsin.',
       );
     }
     final uri = Uri.parse(
       'https://my-api.plantnet.org/v2/identify/all'
-      '?api-key=$plantNetKey&lang=tr&nb-results=3',
+      '?api-key=$plantNetKey&lang=tr&nb-results=5&include-related-images=true',
     );
-    final req = http.MultipartRequest('POST', uri)
-      ..fields['organs'] = 'auto'
-      ..files.add(await http.MultipartFile.fromPath('images', image.path));
-
     final http.Response res;
     try {
-      res = await http.Response.fromStream(
-        await req.send().timeout(const Duration(seconds: 30)),
-      );
+      res = await http.Response.fromStream(await _send(uri, photos.take(5).toList()));
     } on SocketException {
-      throw PlantIdException('İnternet bağlantısı yok gibi görünüyor.');
+      throw PlantIdException('İnternet bağlantısı yok gibi görünüyor. Bağlanınca tekrar dene.');
+    } on PlantIdException {
+      rethrow;
     } catch (_) {
       throw PlantIdException('Tanıma servisine ulaşılamadı. Biraz sonra tekrar dene.');
     }
 
     if (res.statusCode == 404) {
-      throw PlantIdException('Bitki tanınamadı. Yaprakları yakından ve net çekmeyi dene.');
+      throw PlantIdException('Bu fotoğrafta bitki bulunamadı. Yaprağı ya da çiçeği yakından, net çekmeyi dene.');
     }
     if (res.statusCode == 429) {
-      throw PlantIdException('Günlük tanıma kotası doldu. Yarın tekrar dene.');
+      throw PlantIdException('Bugünkü ücretsiz tanıma hakkı doldu. Yarın tekrar dene.');
     }
     if (res.statusCode == 401 || res.statusCode == 403) {
-      throw PlantIdException('Pl@ntNet API anahtarı geçersiz.');
+      throw PlantIdException('Pl@ntNet anahtarı geçersiz görünüyor.');
+    }
+    if (res.statusCode == 413) {
+      throw PlantIdException('Fotoğraflar çok büyük. Daha az fotoğrafla dene.');
     }
     if (res.statusCode != 200) {
       throw PlantIdException('Tanıma başarısız (hata ${res.statusCode}).');
     }
+    final out = parse(utf8.decode(res.bodyBytes));
+    if (out.isEmpty) throw PlantIdException('Bitki tanınamadı. Başka bir açıdan tekrar dene.');
+    return out;
+  }
 
-    final body = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+  /// "organs" alanı her fotoğraf için ayrı (tekrar eden alan) gönderilmelidir;
+  /// http.MultipartRequest bunu desteklemediği için gövde elle kurulur.
+  static Future<http.StreamedResponse> _send(Uri uri, List<IdPhoto> photos) async {
+    final boundary = 'greenlife${DateTime.now().microsecondsSinceEpoch}';
+    final body = BytesBuilder();
+    void text(String t) => body.add(utf8.encode(t));
+    for (final p in photos) {
+      text('--$boundary\r\nContent-Disposition: form-data; name="organs"\r\n\r\n${p.organ.api}\r\n');
+    }
+    for (var i = 0; i < photos.length; i++) {
+      text('--$boundary\r\nContent-Disposition: form-data; name="images"; filename="foto$i.jpg"\r\n'
+          'Content-Type: image/jpeg\r\n\r\n');
+      body.add(await File(photos[i].path).readAsBytes());
+      text('\r\n');
+    }
+    text('--$boundary--\r\n');
+    final req = http.Request('POST', uri)
+      ..headers['content-type'] = 'multipart/form-data; boundary=$boundary'
+      ..bodyBytes = body.takeBytes();
+    return req.send().timeout(const Duration(seconds: 40));
+  }
+
+  /// Pl@ntNet yanıtını adaylara çevirir.
+  static List<IdCandidate> parse(String json) {
+    final body = jsonDecode(json) as Map<String, dynamic>;
     final results = (body['results'] as List? ?? []);
     final out = <IdCandidate>[];
     for (final r in results) {
       final m = Map<String, dynamic>.from(r as Map);
       final sp = Map<String, dynamic>.from((m['species'] ?? {}) as Map);
-      final names = (sp['commonNames'] as List? ?? []).cast<dynamic>();
-      final fam = sp['family'] is Map ? (sp['family'] as Map)['scientificNameWithoutAuthor'] : null;
+      final names = (sp['commonNames'] as List? ?? []).map((e) => e.toString()).toList();
+      String? sci(dynamic x) => x is Map ? (x['scientificNameWithoutAuthor'] ?? x['scientificName'])?.toString() : null;
+      String? id(dynamic x) => x is Map && x['id'] != null ? x['id'].toString() : null;
+      final imgs = <RefImage>[];
+      for (final i in (m['images'] as List? ?? [])) {
+        final im = Map<String, dynamic>.from(i as Map);
+        final url = im['url'] is Map ? Map<String, dynamic>.from(im['url'] as Map) : const <String, dynamic>{};
+        final u = (url['m'] ?? url['s'] ?? url['o'])?.toString();
+        if (u == null) continue;
+        final who = im['author']?.toString();
+        final lic = im['license']?.toString();
+        imgs.add(RefImage(u,
+            organ: im['organ']?.toString(),
+            credit: [if (who != null && who.isNotEmpty) who, if (lic != null && lic.isNotEmpty) lic].join(' · ')));
+      }
+      final name = (sp['scientificNameWithoutAuthor'] ?? '').toString();
+      if (name.isEmpty) continue;
       out.add(IdCandidate(
-        (sp['scientificNameWithoutAuthor'] ?? '').toString(),
-        names.isEmpty ? null : names.first.toString(),
-        fam?.toString(),
+        name,
+        names.isEmpty ? null : names.first,
+        sci(sp['family']),
         (m['score'] as num?)?.toDouble() ?? 0,
+        author: sp['scientificNameAuthorship']?.toString(),
+        commonNames: names,
+        genus: sci(sp['genus']),
+        gbifId: id(m['gbif']),
+        powoId: id(m['powo']),
+        images: imgs,
       ));
     }
-    if (out.isEmpty) {
-      throw PlantIdException('Bitki tanınamadı. Başka bir açıdan tekrar dene.');
-    }
+    out.sort((a, b) => b.score.compareTo(a.score));
     return out;
   }
 
@@ -156,3 +201,4 @@ class PlantIdService {
     }
   }
 }
+

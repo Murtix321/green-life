@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/care_db.dart';
+import '../models/observation.dart';
 import '../models/plant.dart';
 import 'notifications.dart';
 
@@ -32,6 +33,8 @@ class AppStore extends ChangeNotifier {
   double cityLat = 41.01;
   double cityLon = 28.97;
   List<Plant> plants = [];
+  List<Observation> observations = [];
+  bool saveLocation = true;
 
   /// Bugün tamamlanan görevler (bitki id'leri) — yalnızca bugün için tutulur.
   final Set<String> _doneToday = {};
@@ -55,6 +58,10 @@ class AppStore extends ChangeNotifier {
       plants = ((j['plants'] ?? []) as List)
           .map((e) => Plant.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
+      observations = ((j['observations'] ?? []) as List)
+          .map((e) => Observation.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+      saveLocation = j['saveLocation'] != false;
     } catch (e) {
       debugPrint('Kayıt okunamadı: $e');
     }
@@ -76,6 +83,8 @@ class AppStore extends ChangeNotifier {
         'cityLat': cityLat,
         'cityLon': cityLon,
         'plants': plants.map((p) => p.toJson()).toList(),
+        'observations': observations.map((o) => o.toJson()).toList(),
+        'saveLocation': saveLocation,
       }),
     );
     if (reschedule) await _reschedule();
@@ -104,6 +113,41 @@ class AppStore extends ChangeNotifier {
   Future<void> signOut() async {
     signedIn = false;
     await _save();
+  }
+
+  // ---------- Tanımalar (gözlemler) ----------
+
+  Observation addObservation(List<IdPhoto> photos, List<IdCandidate> candidates, {double? lat, double? lon}) {
+    final o = Observation(
+      id: 'obs-${DateTime.now().microsecondsSinceEpoch}',
+      createdAt: DateTime.now(),
+      photos: photos.map((p) => IdPhoto(p.path, p.organ)).toList(),
+      candidates: candidates,
+      lat: lat,
+      lon: lon,
+    );
+    observations.insert(0, o);
+    _save();
+    return o;
+  }
+
+  Observation? observationById(String id) {
+    for (final o in observations) {
+      if (o.id == id) return o;
+    }
+    return null;
+  }
+
+  void updateObservation(Observation o) => _save();
+
+  void removeObservation(Observation o) {
+    observations.removeWhere((x) => x.id == o.id);
+    _save();
+  }
+
+  void setSaveLocation(bool v) {
+    saveLocation = v;
+    _save();
   }
 
   // ---------- Bitkiler ----------
