@@ -258,21 +258,19 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
           ),
         ),
         const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final o in Organ.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: _OrganChip(
-                    organ: o,
-                    selected: _photos[_current].organ == o,
-                    onTap: busy ? null : () => setState(() => _photos[_current].organ = o),
-                  ),
+        Row(
+          children: [
+            for (final o in Organ.values) ...[
+              if (o != Organ.auto) const SizedBox(width: 6),
+              Expanded(
+                child: _OrganChip(
+                  organ: o,
+                  selected: _photos[_current].organ == o,
+                  onTap: busy ? null : () => setState(() => _photos[_current].organ = o),
                 ),
+              ),
             ],
-          ),
+          ],
         ),
       ],
     );
@@ -440,19 +438,21 @@ class _OrganChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: selected ? GL.green : GL.glassStrong,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: selected ? GL.green : GL.glassBorder),
           ),
-          child: Row(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(organIcon(organ), size: 16, color: selected ? Colors.white : GL.greenDark),
-              const SizedBox(width: 6),
+              Icon(organIcon(organ), size: 18, color: selected ? Colors.white : GL.greenDark),
+              const SizedBox(height: 3),
               Text(organ.label,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? Colors.white : GL.ink)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: selected ? Colors.white : GL.ink)),
             ],
           ),
         ),
