@@ -137,6 +137,19 @@ def write_proguard():
     )
 
 
+def copy_icons():
+    """Flutter logosu yerine Green Life simgesi (tool/icon/make_icon.py ile üretildi)."""
+    src = pathlib.Path("tool/icon/res")
+    dst = root / "src/main/res"
+    for f in src.rglob("*"):
+        if f.is_file():
+            out = dst / f.relative_to(src)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, out)
+    print("uygulama simgesi kopyalandı")
+
+
 patch_gradle()
 patch_manifest()
 write_proguard()
+copy_icons()

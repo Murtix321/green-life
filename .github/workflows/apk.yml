@@ -3,7 +3,7 @@ name: APK derle
 on:
   push:
     branches: [main]
-    paths: ['lib/**', 'test/**', 'assets/**', 'pubspec.yaml', 'analysis_options.yaml', 'tool/patch_android.py', 'tool/patch_plugins.py', 'tool/debug.keystore', '.github/workflows/apk.yml']
+    paths: ['lib/**', 'test/**', 'assets/**', 'pubspec.yaml', 'analysis_options.yaml', 'tool/patch_android.py', 'tool/patch_plugins.py', 'tool/icon/**', 'tool/debug.keystore', '.github/workflows/apk.yml']
   workflow_dispatch:
 
 permissions:
