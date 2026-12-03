@@ -3,7 +3,7 @@ name: Emülatörde uçtan uca test
 on:
   push:
     branches: [main]
-    paths: ['lib/**', 'integration_test/**', 'test_driver/**', 'assets/**', 'pubspec.yaml', '.github/workflows/e2e.yml']
+    paths: ['lib/**', 'integration_test/**', 'test_driver/**', 'assets/**', 'pubspec.yaml', 'tool/**', '.github/workflows/e2e.yml']
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,7 @@ jobs:
           flutter create --org com.greenlife --project-name green_life --platforms=android .
           python3 tool/patch_android.py
           flutter pub get
+          python3 tool/patch_plugins.py
 
       - name: Emülatörde çalıştır ve ekran görüntüsü al
         uses: reactivecircus/android-emulator-runner@v2

@@ -78,6 +78,8 @@ def patch_gradle():
         sys.exit("build.gradle bulunamadı")
     if "desugaring" not in s.lower():
         sys.exit("desugaring eklenemedi")
+    # Yeni eklentiler (androidx) Android SDK 35 ile derlenmeyi istiyor.
+    s = re.sub(r"compileSdk(Version)?\s*=?\s*flutter\.compileSdkVersion", "compileSdk = 35" if p.suffix == ".kts" else "compileSdk 35", s)
     s = patch_signing(p, s)
     p.write_text(s)
     print("gradle düzenlendi:", p)

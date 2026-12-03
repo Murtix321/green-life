@@ -3,7 +3,7 @@ name: APK derle
 on:
   push:
     branches: [main]
-    paths: ['lib/**', 'test/**', 'assets/**', 'pubspec.yaml', 'analysis_options.yaml', 'tool/patch_android.py', 'tool/debug.keystore', '.github/workflows/apk.yml']
+    paths: ['lib/**', 'test/**', 'assets/**', 'pubspec.yaml', 'analysis_options.yaml', 'tool/patch_android.py', 'tool/patch_plugins.py', 'tool/debug.keystore', '.github/workflows/apk.yml']
   workflow_dispatch:
 
 permissions:
@@ -56,7 +56,9 @@ jobs:
       - name: Alarm / izin ayarlarını ekle
         run: python3 tool/patch_android.py
 
-      - run: flutter pub get
+      - run: |
+          flutter pub get
+          python3 tool/patch_plugins.py
 
       - name: Kod analizi
         run: flutter analyze --no-fatal-infos
