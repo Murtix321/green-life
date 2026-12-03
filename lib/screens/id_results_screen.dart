@@ -304,13 +304,18 @@ class _BestCard extends StatelessWidget {
             const SizedBox(height: 14),
             const Text('Benzer görseller', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: GL.muted)),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                for (var i = 0; i < c.images.length && i < 4; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: AspectRatio(aspectRatio: 1, child: photoOrAsset(c.images[i].url, radius: 14))),
-                ],
-              ],
+            LayoutBuilder(
+              builder: (_, box) {
+                final size = ((box.maxWidth - 3 * 8) / 4).clamp(40.0, 84.0);
+                return Row(
+                  children: [
+                    for (var i = 0; i < c.images.length && i < 4; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      photoOrAsset(c.images[i].url, width: size, height: size, radius: 14),
+                    ],
+                  ],
+                );
+              },
             ),
           ],
           const SizedBox(height: 12),

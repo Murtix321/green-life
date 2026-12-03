@@ -417,7 +417,8 @@ void main() {
       expect(store.observations.single.hasLocation, isTrue);
 
       // Diğer olasılık → tür sayfası → "Bu bitki bu"
-      await t.ensureVisible(find.byKey(const ValueKey('candidate-Anthurium andraeanum')));
+      await t.scrollUntilVisible(find.byKey(const ValueKey('candidate-Anthurium andraeanum')), 200,
+          scrollable: find.byType(Scrollable).first);
       await _go(t, 400);
       await t.tap(find.byKey(const ValueKey('candidate-Anthurium andraeanum')));
       await _go(t, 1500);

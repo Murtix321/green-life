@@ -169,7 +169,7 @@ void main() {
     await t.drag(find.byKey(const ValueKey('best-candidate')), const Offset(0, -500));
     await wait(t, 800);
     await shot(t, '20-sonuclar-diger');
-    await t.ensureVisible(find.byKey(const ValueKey('best-candidate')));
+    await t.drag(find.text('Diğer olasılıklar'), const Offset(0, 600));
     await wait(t, 600);
     await t.tap(find.byKey(const ValueKey('best-candidate')));
     await wait(t, 2500);
