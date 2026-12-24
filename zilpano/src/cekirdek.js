@@ -256,3 +256,20 @@ export function fark(eski, yeni) {
   if (JSON.stringify(eski.ayar) !== JSON.stringify(yeni.ayar)) c.push({ sayfa: 'Ayarlar', degisen: 1, yeni: 0, silinen: 0 });
   return c;
 }
+
+/** a halini b haline getiren işlemler. Sayfası veya başlığı bozuk olan sayfalar atlanır ki yanlışlıkla toplu silme olmasın. */
+export function farkIslem(a, b) {
+  const l = [], bozukSayfa = v => new Set(v.sorunlar.filter(s => s.satir === null || s.satir === sema.baslikSatiri).map(s => s.sayfa)), A = bozukSayfa(a), B = bozukSayfa(b);
+  let silinen = 0, toplam = 0;
+  for (const [k, s] of Object.entries(sema.sayfalar)) {
+    if (A.has(s.sayfa) || B.has(s.sayfa)) continue;
+    const say = new Map(); for (const r of b[k]) { const o = satirOzeti(k, r); (say.get(o) || say.set(o, []).get(o)).push(r); }
+    const giden = [], ver = r => Object.fromEntries(s.kolonlar.map(([a]) => [a, r[a] === '' ? null : r[a] ?? null]));
+    for (const r of a[k]) { const o = satirOzeti(k, r), y = say.get(o); if (y?.length) y.shift(); else giden.push([r, o]); }
+    const gelen = new Set([...say.values()].flat()); toplam += a[k].length;
+    for (const [r, o] of giden) { const e = [...gelen].find(x => x.satir === r.satir); if (e) { gelen.delete(e); l.push({ tip: 'duzenle', sayfa: k, satir: r.satir, ozet: o, veri: ver(e) }); } else { silinen++; l.push({ tip: 'sil', sayfa: k, satir: r.satir, ozet: o }); } }
+    for (const r of [...gelen].sort((x, y) => x.satir - y.satir)) l.push({ tip: 'ekle', sayfa: k, veri: ver(r) });
+  }
+  if (!A.has('Ayarlar') && !B.has('Ayarlar')) { const d = {}; for (const [k] of sema.ayarlar.alanlar) if (a.ayar[k] !== b.ayar[k]) d[k] = b.ayar[k] === '' ? null : b.ayar[k]; if (Object.keys(d).length) l.unshift({ tip: 'ayar', veri: d }); }
+  return { islemler: l, supheli: silinen >= 8 && silinen > toplam * .3 ? silinen : 0 };
+}

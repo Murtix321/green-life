@@ -2,7 +2,9 @@ import { build } from 'esbuild'; import fs from 'node:fs'; import path from 'nod
 const K = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); process.chdir(K); fs.mkdirSync('uygulama', { recursive: true });
 await build({ entryPoints: ['src/sunucu.js'], bundle: true, platform: 'node', target: 'node18', outfile: 'sunucu.js', minify: false, legalComments: 'inline' });
 await build({ entryPoints: ['arayuz/uygulama.js'], bundle: true, target: 'es2022', outfile: 'uygulama/uygulama.js', minify: true, loader: { '.woff2': 'file', '.woff': 'empty' }, assetNames: 'yazi-[name]' });
-for (const f of ['index.html', 'simge.svg', 'manifest.webmanifest', 'simge-180.png', 'simge-512.png']) if (fs.existsSync('arayuz/' + f)) fs.copyFileSync('arayuz/' + f, 'uygulama/' + f);
+for (const f of ['index.html', 'simge.svg', 'manifest.webmanifest', 'simge-180.png', 'simge-512.png', '_headers']) if (fs.existsSync('arayuz/' + f)) fs.copyFileSync('arayuz/' + f, 'uygulama/' + f);
+await build({ entryPoints: ['src/bulut.js'], bundle: true, format: 'esm', target: 'es2022', outfile: 'bulut/isci.js', external: ['node:*', 'cloudflare:*'] });
+await build({ entryPoints: ['src/buluta-kur.js'], bundle: true, platform: 'node', target: 'node18', outfile: 'buluta-kur.js' });
 // tek dosyalık deneme sayfası
 fs.mkdirSync('.gecici', { recursive: true });
 await build({ entryPoints: { d: 'arac/deneme.js', u: 'arayuz/uygulama.js' }, bundle: true, target: 'es2022', outdir: '.gecici', minify: true, loader: { '.xlsx': 'binary', '.svg': 'dataurl', '.woff2': 'dataurl', '.woff': 'empty' } });

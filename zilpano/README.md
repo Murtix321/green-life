@@ -11,6 +11,21 @@ Excel dosyasıyla aynı veriyi kullanan apartman yönetim uygulaması. Bilgisaya
 
 Örnek veriyle denemek için `ORNEK-DENE.bat`. Mac/Linux: `node sunucu.js`.
 
+## İnternete kurma (ücretsiz)
+
+`BULUTA-KUR.bat` uygulamayı **sizin** Cloudflare hesabınıza kurar. Kredi kartı gerekmez, Node.js 22 veya üstü gerekir.
+
+1. Önce `BASLAT.bat` ile yönetici şifrenizi belirleyin.
+2. `BULUTA-KUR.bat` dosyasına çift tıklayın. Tarayıcıda hesabınızı açın veya girin, "Allow" deyin.
+3. "workers.dev subdomain" sorulursa kısa bir ad yazın. Sonunda `https://zilpano.<ad>.workers.dev` adresiniz yazılır.
+
+Uygulama bilgisayar kapalıyken de çalışır. Excel dosyası, `BASLAT.bat` açıkken bulutla eşitlenir; kapalıyken yapılanlar açınca birleşir. Aynı satır iki yerde değiştiyse buluttaki kalır ve uyarı çıkar. Güncelleme için `BULUTA-KUR.bat` yeniden çalıştırılır, veriler korunur.
+
+- Ücretsiz sınırlar (Aralık 2026): günde 100.000 istek, 5 GB kayıt. Sınır aşılırsa gece yarısına (UTC) kadar hata verir, ücret çıkmaz.
+- Bazı Türk internet sağlayıcılarının `workers.dev` adreslerini engellediği bildirilmiştir. Böyle bir durumda Cloudflare panelinden kendi alan adınızı bağlayın.
+- Sakinlerin adı, telefonu ve borcu Cloudflare sunucularında durur. KVKK açısından sakinleri bilgilendirin.
+- `zilpano-veri` klasöründe eşitleme anahtarı vardır, kimseyle paylaşmayın.
+
 ## Excel nasıl eşitleniyor?
 
 | Durum | Ne olur |
@@ -25,7 +40,7 @@ Her yazmadan önce eski dosya `zilpano-veri/<dosya>/yedekler` içine kopyalanır
 
 ## Bilinmesi gerekenler
 
-- Bilgisayar kapalıyken veya siz evin dışındayken telefonlar bağlanamaz. Bunun için bir sunucuya kurulum gerekir.
+- Buluta kurmadıysanız, bilgisayar kapalıyken veya evin dışındayken telefonlar bağlanamaz.
 - Ev ağında bağlantı şifresizdir (http). Portu internete açmayın.
 - Gecikme tazminatı günlük basit hesapla gösterilir ve siz yazmadıkça borca eklenmez. Devreden borca tarih bilinmediği için işletilmez.
 - Yasal oranlar Ayarlar'dadır. Hukuki kararlar için uzmana danışın.
@@ -33,6 +48,6 @@ Her yazmadan önce eski dosya `zilpano-veri/<dosya>/yedekler` içine kopyalanır
 ## Geliştirme
 
 `npm install`, `npm run derle`, `npm test`. Excel şablonları: `python3 arac/excel_yap.py cikti.xlsx [--ornek]` (openpyxl).
-`src/cekirdek.js` bütün hesapları, `src/xlsx.js` Excel okuma ve yazmayı, `src/sunucu.js` eşitleme ve yetkileri içerir. `src/sema.json` hem Excel'in hem uygulamanın sütun tanımıdır.
+`src/cekirdek.js` bütün hesapları, `src/xlsx.js` Excel okuma ve yazmayı, `src/sunucu.js` yerel sunucuyu, `src/bulut.js` Cloudflare sunucusunu, `src/kopru.js` ikisi arasındaki eşitlemeyi içerir. Bulut testi: `node --test --test-force-exit test/bulut.test.mjs`. `src/sema.json` hem Excel'in hem uygulamanın sütun tanımıdır.
 
 Hangi özelliğin hangi kullanıcı yorumundan geldiği: [ARASTIRMA.md](ARASTIRMA.md)

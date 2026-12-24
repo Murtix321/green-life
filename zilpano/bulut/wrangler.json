@@ -1,0 +1,11 @@
+{
+  "name": "zilpano",
+  "main": "isci.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "binding": "ASSETS", "directory": "../uygulama", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "DEFTER", "class_name": "Defter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Defter"] }]
+}

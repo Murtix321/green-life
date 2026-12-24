@@ -26,8 +26,11 @@ var import_node_http = __toESM(require("node:http"));
 var import_node_fs = __toESM(require("node:fs"));
 var import_node_path = __toESM(require("node:path"));
 var import_node_os = __toESM(require("node:os"));
-var import_node_crypto = __toESM(require("node:crypto"));
+var import_node_crypto2 = __toESM(require("node:crypto"));
 var import_node_child_process = require("node:child_process");
+
+// src/kopru.js
+var import_node_crypto = __toESM(require("node:crypto"));
 
 // src/sema.json
 var sema_default = {
@@ -1717,6 +1720,128 @@ function fark(eski, yeni) {
   if (JSON.stringify(eski.ayar) !== JSON.stringify(yeni.ayar)) c.push({ sayfa: "Ayarlar", degisen: 1, yeni: 0, silinen: 0 });
   return c;
 }
+function farkIslem(a, b) {
+  const l = [], bozukSayfa = (v) => new Set(v.sorunlar.filter((s) => s.satir === null || s.satir === sema_default.baslikSatiri).map((s) => s.sayfa)), A = bozukSayfa(a), B = bozukSayfa(b);
+  let silinen = 0, toplam = 0;
+  for (const [k, s] of Object.entries(sema_default.sayfalar)) {
+    if (A.has(s.sayfa) || B.has(s.sayfa)) continue;
+    const say = /* @__PURE__ */ new Map();
+    for (const r of b[k]) {
+      const o = satirOzeti(k, r);
+      (say.get(o) || say.set(o, []).get(o)).push(r);
+    }
+    const giden = [], ver = (r) => Object.fromEntries(s.kolonlar.map(([a2]) => [a2, r[a2] === "" ? null : r[a2] ?? null]));
+    for (const r of a[k]) {
+      const o = satirOzeti(k, r), y = say.get(o);
+      if (y?.length) y.shift();
+      else giden.push([r, o]);
+    }
+    const gelen = new Set([...say.values()].flat());
+    toplam += a[k].length;
+    for (const [r, o] of giden) {
+      const e = [...gelen].find((x2) => x2.satir === r.satir);
+      if (e) {
+        gelen.delete(e);
+        l.push({ tip: "duzenle", sayfa: k, satir: r.satir, ozet: o, veri: ver(e) });
+      } else {
+        silinen++;
+        l.push({ tip: "sil", sayfa: k, satir: r.satir, ozet: o });
+      }
+    }
+    for (const r of [...gelen].sort((x2, y) => x2.satir - y.satir)) l.push({ tip: "ekle", sayfa: k, veri: ver(r) });
+  }
+  if (!A.has("Ayarlar") && !B.has("Ayarlar")) {
+    const d = {};
+    for (const [k] of sema_default.ayarlar.alanlar) if (a.ayar[k] !== b.ayar[k]) d[k] = b.ayar[k] === "" ? null : b.ayar[k];
+    if (Object.keys(d).length) l.unshift({ tip: "ayar", veri: d });
+  }
+  return { islemler: l, supheli: silinen >= 8 && silinen > toplam * 0.3 ? silinen : 0 };
+}
+
+// src/kopru.js
+function kopru(y) {
+  const d = { durum: "basliyor", son: null, hata: null, supheli: 0 };
+  let mesgul = false, sonGonderim = 0, elle = false;
+  const cagri = async (yol, o = {}) => {
+    const { adres, anahtar } = y.ayar(), r = await fetch(adres + "/api/esitle" + yol, { ...o, headers: { "x-zilpano": anahtar, ...o.headers || {} }, signal: AbortSignal.timeout(3e4) });
+    if (!r.ok) throw Object.assign(new Error((await r.json().catch(() => ({}))).hata || `Bulut yan\u0131t vermedi (${r.status}).`), { kod: r.status });
+    return r;
+  };
+  const json = async (yol, g) => (await cagri(yol, g && { method: "POST", body: JSON.stringify(g), headers: { "content-type": "application/json" } })).json();
+  const b64 = (u) => Buffer.from(u).toString("base64"), coz64 = (s) => new Uint8Array(Buffer.from(s, "base64"));
+  async function tur() {
+    let a = y.ayar();
+    if (!a.temel) {
+      const once = y.etkin(), r2 = await json("", { ilk: b64(once), sifre: y.sifre() });
+      esle(once, r2.bytes, { ...y.ayar(), rev: r2.rev });
+      a = y.ayar();
+    }
+    let g = a.giden, bay = g ? coz64(g.yerel) : y.etkin();
+    const yerel2 = coz(bay);
+    if (!g) {
+      const f = farkIslem(coz(coz64(a.temel)), yerel2);
+      d.supheli = 0;
+      if (f.supheli && !elle) {
+        d.supheli = f.supheli;
+        return;
+      }
+      elle = false;
+      if (f.islemler.length) {
+        g = { kimlik: import_node_crypto.default.randomUUID(), islemler: f.islemler, yerel: b64(bay) };
+        y.ayarYaz({ ...a, giden: g });
+      }
+    }
+    const r = await json("", { rev: a.rev, ...g ? { kimlik: g.kimlik, islemler: g.islemler } : {}, sifre: y.sifre(), sorunlar: coz(y.etkin()).sorunlar.slice(0, 50) });
+    for (const x2 of r.reddedilen || []) y.uyar(`Bir sat\u0131r bulutta da de\u011Fi\u015Fmi\u015F, buluttaki hali korundu: ${x2}`);
+    if (r.bytes) {
+      const n = { ...y.ayar(), rev: r.rev };
+      delete n.giden;
+      esle(bay, r.bytes, n);
+    }
+    await belgeler(r.belgeler || []);
+    d.son = Date.now();
+  }
+  function esle(bay, uzak, n) {
+    const l = farkIslem(coz(bay), coz(coz64(uzak))).islemler;
+    n.temel = b64(l.length ? uygula(bay, l).bytes : bay);
+    y.kuyrugaEkle(l, n);
+  }
+  async function belgeler(uzak) {
+    const yerel2 = y.belgeler.liste();
+    for (const ad of uzak) if (!yerel2.includes(ad)) y.belgeler.yaz(ad, Buffer.from(await (await cagri("/belge/" + encodeURIComponent(ad))).arrayBuffer()));
+    const u = new Set(uzak);
+    for (const ad of yerel2) if (!u.has(ad)) {
+      const b = y.belgeler.oku(ad);
+      if (b.length <= 5e6) await cagri("/belge/" + encodeURIComponent(ad), { method: "POST", body: b });
+    }
+  }
+  const calis = async () => {
+    if (mesgul) return;
+    mesgul = true;
+    sonGonderim = Date.now();
+    const o = d.durum + d.hata + d.supheli;
+    try {
+      await tur();
+      d.durum = "bagli";
+      d.hata = null;
+    } catch (e) {
+      d.durum = "kopuk";
+      d.hata = e.kod ? e.message : "Buluta ula\u015F\u0131lamad\u0131. \u0130nternet gelince kendili\u011Finden devam eder.";
+    }
+    mesgul = false;
+    if (o !== d.durum + d.hata + d.supheli) y.degisti();
+  };
+  setInterval(() => {
+    if (Date.now() - sonGonderim > 2e4) calis();
+  }, 1e3);
+  calis();
+  return { durum: d, hemen: () => {
+    sonGonderim = Math.min(sonGonderim, Date.now() - 19e3);
+  }, onayla: () => {
+    elle = true;
+    return calis();
+  } };
+}
 
 // src/sunucu.js
 var KOK = process.env.ZILPANO_KOK || __dirname;
@@ -1742,7 +1867,10 @@ var jsonYaz = (f, d) => {
   import_node_fs.default.renameSync(p + ".tmp", p);
 };
 var guvenlik = jsonOku("guvenlik.json", { sifre: null, oturum: {} });
-var bekleyen = jsonOku("bekleyen.json", []);
+var kayit = jsonOku("kuyruk.json", null) || { bekleyen: jsonOku("bekleyen.json", []), bulut: null };
+var bekleyen = kayit.bekleyen;
+var bulut = null;
+var kuyrukYaz = () => jsonYaz("kuyruk.json", { bekleyen, bulut: kayit.bulut });
 var bytes = null;
 var veri = null;
 var rev2 = Date.now();
@@ -1784,7 +1912,7 @@ function yenile(kaynak) {
   const y = coz(e), f = fark(veri, y);
   if (r.length) {
     bekleyen = bekleyen.filter((b) => !r.some((x2) => x2.islem === b));
-    jsonYaz("bekleyen.json", bekleyen);
+    kuyrukYaz();
     for (const x2 of r) uyar(`Bekleyen bir de\u011Fi\u015Fiklik Excel'e yaz\u0131lamad\u0131: ${x2.neden}`);
   }
   veri = y;
@@ -1793,6 +1921,7 @@ function yenile(kaynak) {
     sonDegisim = { rev: rev2, zaman: Date.now(), liste: f };
     gunluk("excel", f);
   }
+  if (f.length) bulut?.hemen();
 }
 var uyar = (m) => {
   uyarilar.push({ id: ++rev2, m });
@@ -1850,7 +1979,7 @@ function diskeYaz() {
   bytes = u.bytes;
   imza = imzaAl();
   bekleyen = [];
-  jsonYaz("bekleyen.json", bekleyen);
+  kuyrukYaz();
   sonKayit = Date.now();
   yenile("uygulama");
 }
@@ -1878,13 +2007,13 @@ foreach($w in $x.Workbooks){if((($w.FullName -eq $p) -or (($w.FullName -like 'ht
   c.on("error", () => console.log("Otomatik kaydetme ba\u015Flat\u0131lamad\u0131. Excel'de Ctrl+S ile kaydedin."));
   process.on("exit", () => c.kill());
 }
-var ozet = (s, tuz = import_node_crypto.default.randomBytes(16).toString("hex")) => tuz + ":" + import_node_crypto.default.scryptSync(s, tuz, 32).toString("hex");
+var ozet = (s, tuz = import_node_crypto2.default.randomBytes(16).toString("hex")) => tuz + ":" + import_node_crypto2.default.scryptSync(s, tuz, 32).toString("hex");
 var esit = (a, b) => {
-  const x2 = import_node_crypto.default.createHash("sha256").update(a).digest(), y = import_node_crypto.default.createHash("sha256").update(b).digest();
-  return import_node_crypto.default.timingSafeEqual(x2, y);
+  const x2 = import_node_crypto2.default.createHash("sha256").update(a).digest(), y = import_node_crypto2.default.createHash("sha256").update(b).digest();
+  return import_node_crypto2.default.timingSafeEqual(x2, y);
 };
 var dogru = (s, k) => !!k && esit(ozet(s, k.split(":")[0]), k);
-var sha = (s) => import_node_crypto.default.createHash("sha256").update(s).digest("hex");
+var sha = (s) => import_node_crypto2.default.createHash("sha256").update(s).digest("hex");
 var deneme = /* @__PURE__ */ new Map();
 function sinir(k) {
   const n = Date.now(), d = (deneme.get(k) || []).filter((t) => n - t < 6e4 * 5);
@@ -1895,7 +2024,7 @@ function sinir(k) {
 }
 var hata = (kod, m) => Object.assign(new Error(m), { kod });
 function oturumAc(o) {
-  const t = import_node_crypto.default.randomBytes(32).toString("base64url"), n = Date.now();
+  const t = import_node_crypto2.default.randomBytes(32).toString("base64url"), n = Date.now();
   for (const [k, x2] of Object.entries(guvenlik.oturum)) if (x2.son < n) delete guvenlik.oturum[k];
   guvenlik.oturum[sha(t)] = { ...o, son: n + 90 * 864e5 };
   jsonYaz("guvenlik.json", guvenlik);
@@ -1932,7 +2061,7 @@ var adresler = () => Object.entries(import_node_os.default.networkInterfaces()).
 function durum(o) {
   const h = hesapla(veri, bugun());
   if (o.rol === "sakin") return { rol: "sakin", rev: rev2, ...sakinGorunumu(h, o.daire) };
-  return { rol: "yonetici", rev: rev2, ...h, esitleme: { dosya: import_node_path.default.basename(EXCEL), klasor: import_node_path.default.dirname(EXCEL), bekleyen: bekleyen.length, acik: excelAcik(), hata: okumaHatasi, sonDegisim, sonKayit, uyarilar, otomatik: WIN && !arg.includes("--otokayit-yok"), adresler: adresler() } };
+  return { rol: "yonetici", rev: rev2, ...h, esitleme: { dosya: import_node_path.default.basename(EXCEL), klasor: import_node_path.default.dirname(EXCEL), bekleyen: bekleyen.length, acik: excelAcik(), hata: okumaHatasi, sonDegisim, sonKayit, uyarilar, otomatik: WIN && !arg.includes("--otokayit-yok"), adresler: kayit.bulut ? [kayit.bulut.adres] : adresler(), kopru: kayit.bulut ? { adres: kayit.bulut.adres, ...bulut.durum } : null } };
 }
 async function api(req, res, url) {
   const p = url.pathname, json = async () => {
@@ -1987,7 +2116,7 @@ async function api(req, res, url) {
       bekleyen = eski;
       throw hata(409, u.reddedilen[0].neden);
     }
-    jsonYaz("bekleyen.json", bekleyen);
+    kuyrukYaz();
     gunluk(k, l);
     yenile("uygulama");
     tik();
@@ -2036,11 +2165,17 @@ async function api(req, res, url) {
     kabul([i2], "daire " + o.daire);
     return ver({ ...durum(o), imza: "" });
   }
+  if (p === "/api/bulut-onay" && req.method === "POST") {
+    yon();
+    if (!bulut) throw hata(400, "Bulut ba\u011Fl\u0131 de\u011Fil.");
+    await bulut.onayla();
+    return ver({ ...durum(o), imza: "" });
+  }
   if (p === "/api/belge" && req.method === "POST") {
     yon();
     const b = await govde(req, 12e6), t = dosyaTuru(b);
     if (!t) throw hata(415, "Yaln\u0131z JPG, PNG, WEBP veya PDF y\xFCkleyebilirsiniz.");
-    const ad = bugun() + "-" + import_node_crypto.default.randomBytes(5).toString("hex") + t;
+    const ad = bugun() + "-" + import_node_crypto2.default.randomBytes(5).toString("hex") + t;
     import_node_fs.default.writeFileSync(import_node_path.default.join(BELGE, ad), b);
     return ver({ ad });
   }
@@ -2078,19 +2213,69 @@ var sunucu = import_node_http.default.createServer(async (req, res) => {
     }
   }
 });
-tik();
-if (!veri && okumaHatasi) console.error("Excel okunamad\u0131:", okumaHatasi);
-setInterval(tik, 700);
+var bagla = () => {
+  if (!kayit.bulut) return;
+  bulut = kopru({
+    ayar: () => ({ ...kayit.bulut }),
+    ayarYaz: (o) => {
+      kayit.bulut = o;
+      kuyrukYaz();
+    },
+    etkin: () => {
+      if (!veri) throw new Error("Excel dosyas\u0131 okunamad\u0131.");
+      if (okumaHatasi) throw Object.assign(new Error(okumaHatasi), { kod: 1 });
+      return bekleyen.length ? uygula(bytes, bekleyen).bytes : bytes;
+    },
+    kuyrugaEkle: (l, o) => {
+      bekleyen = [...bekleyen, ...l];
+      kayit.bulut = o;
+      kuyrukYaz();
+      if (l.length) {
+        gunluk("bulut", l);
+        yenile("uygulama");
+        tik();
+      }
+    },
+    belgeler: { liste: () => import_node_fs.default.readdirSync(BELGE).filter((f) => TUR[import_node_path.default.extname(f)] && !f.startsWith(".")), oku: (f) => import_node_fs.default.readFileSync(import_node_path.default.join(BELGE, import_node_path.default.basename(f))), yaz: (f, b) => {
+      if (/^[\w-]+\.(jpg|png|webp|pdf)$/.test(f)) import_node_fs.default.writeFileSync(import_node_path.default.join(BELGE, f), b);
+    } },
+    sifre: () => guvenlik.sifre,
+    uyar,
+    degisti: () => {
+      rev2++;
+    }
+  });
+};
+var bulutDosya = import_node_path.default.join(VERI, "bulut-kurulum.json");
+var bagla0 = () => {
+  if (!bulut) bagla();
+};
+var bulutBak = () => {
+  if (!import_node_fs.default.existsSync(bulutDosya)) return;
+  const y = jsonOku("bulut-kurulum.json", null);
+  import_node_fs.default.unlinkSync(bulutDosya);
+  if (!y?.adres) return;
+  if (kayit.bulut?.adres !== y.adres || kayit.bulut?.anahtar !== y.anahtar) kayit.bulut = { ...kayit.bulut?.adres === y.adres ? kayit.bulut : {}, ...y };
+  kuyrukYaz();
+  if (!bulut) bagla();
+};
 sunucu.on("error", (e) => {
   console.error(e.code === "EADDRINUSE" ? `Zilpano zaten \xE7al\u0131\u015F\u0131yor: http://localhost:${PORT}` : e.message);
   process.exit(1);
 });
+tik();
+if (!veri && okumaHatasi) console.error("Excel okunamad\u0131:", okumaHatasi);
+setInterval(tik, 700);
+bulutBak();
+bagla0();
+setInterval(bulutBak, 3e3);
 sunucu.listen(PORT, () => {
   console.log(`
   ZILPANO \xE7al\u0131\u015F\u0131yor. Bu pencere a\xE7\u0131k kald\u0131k\xE7a uygulama da a\xE7\u0131k kal\u0131r.
 
   Bu bilgisayarda : http://localhost:${PORT}`);
-  for (const a of adresler()) console.log(`  Telefonda       : ${a}`);
+  if (kayit.bulut) console.log(`  \u0130nternette      : ${kayit.bulut.adres}`);
+  for (const a of adresler()) console.log(`  Evde telefonda  : ${a}`);
   console.log(`  Excel dosyas\u0131   : ${EXCEL}
 `);
   otomatikKaydet();

@@ -1,6 +1,7 @@
 // Zilpano sunucusu: Excel dosyasını izler, uygulamayı ev ağına açar. Dış bağımlılığı yoktur.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { kopru } from './kopru.js';
 import { coz, uygula, hesapla, denetle, sakinGorunumu, fark, buyuk } from './cekirdek.js';
 
 const KOK = process.env.ZILPANO_KOK || __dirname, arg = process.argv.slice(2);
@@ -14,7 +15,9 @@ if (!fs.existsSync(EXCEL)) fs.copyFileSync(path.join(KOK, 'sablon', arg.includes
 const jsonOku = (f, v) => { try { return JSON.parse(fs.readFileSync(path.join(VERI, f), 'utf8')); } catch { return v; } };
 const jsonYaz = (f, d) => { const p = path.join(VERI, f); fs.writeFileSync(p + '.tmp', JSON.stringify(d), { mode: 0o600 }); fs.renameSync(p + '.tmp', p); };
 const guvenlik = jsonOku('guvenlik.json', { sifre: null, oturum: {} });
-let bekleyen = jsonOku('bekleyen.json', []);
+const kayit = jsonOku('kuyruk.json', null) || { bekleyen: jsonOku('bekleyen.json', []), bulut: null };
+let bekleyen = kayit.bekleyen, bulut = null;
+const kuyrukYaz = () => jsonYaz('kuyruk.json', { bekleyen, bulut: kayit.bulut });
 let bytes = null, veri = null, rev = Date.now(), imza = '', okumaHatasi = null, sonDegisim = null, sonKayit = null;
 const uyarilar = [];
 const bugun = () => new Date().toLocaleDateString('sv-SE');
@@ -31,9 +34,10 @@ function yenile(kaynak) {
   let e = bytes, r = [];
   if (bekleyen.length) { const u = uygula(bytes, bekleyen); e = u.bytes; r = u.reddedilen; }
   const y = coz(e), f = fark(veri, y);
-  if (r.length) { bekleyen = bekleyen.filter(b => !r.some(x => x.islem === b)); jsonYaz('bekleyen.json', bekleyen); for (const x of r) uyar(`Bekleyen bir değişiklik Excel'e yazılamadı: ${x.neden}`); }
+  if (r.length) { bekleyen = bekleyen.filter(b => !r.some(x => x.islem === b)); kuyrukYaz(); for (const x of r) uyar(`Bekleyen bir değişiklik Excel'e yazılamadı: ${x.neden}`); }
   veri = y; rev++;
   if (kaynak === 'excel' && f.length) { sonDegisim = { rev, zaman: Date.now(), liste: f }; gunluk('excel', f); }
+  if (f.length) bulut?.hemen();
 }
 const uyar = m => { uyarilar.push({ id: ++rev, m }); if (uyarilar.length > 20) uyarilar.shift(); };
 function diskOku() {
@@ -54,7 +58,7 @@ function diskeYaz() {
   const t = path.join(path.dirname(EXCEL), `.zilpano-${process.pid}.tmp`);
   try { fs.writeFileSync(t, u.bytes); if (imzaAl() !== imza) { fs.unlinkSync(t); return; } fs.renameSync(t, EXCEL); }
   catch (e) { try { fs.unlinkSync(t); } catch { } if (!['EBUSY', 'EPERM', 'EACCES'].includes(e.code)) throw e; return; }
-  bytes = u.bytes; imza = imzaAl(); bekleyen = []; jsonYaz('bekleyen.json', bekleyen); sonKayit = Date.now(); yenile('uygulama');
+  bytes = u.bytes; imza = imzaAl(); bekleyen = []; kuyrukYaz(); sonKayit = Date.now(); yenile('uygulama');
 }
 let oncekiHata = '';
 const tik = () => { try { diskOku(); diskeYaz(); oncekiHata = ''; } catch (e) { if (e.message !== oncekiHata) { console.error('Eşitleme:', e.message); oncekiHata = e.message; } } };
@@ -95,7 +99,7 @@ const adresler = () => Object.entries(os.networkInterfaces()).flatMap(([ad, l]) 
 function durum(o) {
   const h = hesapla(veri, bugun());
   if (o.rol === 'sakin') return { rol: 'sakin', rev, ...sakinGorunumu(h, o.daire) };
-  return { rol: 'yonetici', rev, ...h, esitleme: { dosya: path.basename(EXCEL), klasor: path.dirname(EXCEL), bekleyen: bekleyen.length, acik: excelAcik(), hata: okumaHatasi, sonDegisim, sonKayit, uyarilar, otomatik: WIN && !arg.includes('--otokayit-yok'), adresler: adresler() } };
+  return { rol: 'yonetici', rev, ...h, esitleme: { dosya: path.basename(EXCEL), klasor: path.dirname(EXCEL), bekleyen: bekleyen.length, acik: excelAcik(), hata: okumaHatasi, sonDegisim, sonKayit, uyarilar, otomatik: WIN && !arg.includes('--otokayit-yok'), adresler: kayit.bulut ? [kayit.bulut.adres] : adresler(), kopru: kayit.bulut ? { adres: kayit.bulut.adres, ...bulut.durum } : null } };
 }
 async function api(req, res, url) {
   const p = url.pathname, json = async () => { try { return JSON.parse(await govde(req, 2e6)) || {}; } catch (e) { throw e.kod ? e : hata(400, 'İstek okunamadı.'); } };
@@ -117,7 +121,7 @@ async function api(req, res, url) {
   }
   const o = kim(req); if (!o) throw hata(401, 'Oturum açın.');
   const yon = () => { if (o.rol !== 'yonetici') throw hata(403, 'Bu işlem yöneticiye ait.'); };
-  const kabul = (l, k) => { const eski = bekleyen; bekleyen = [...bekleyen, ...l]; const u = uygula(bytes, bekleyen); if (u.reddedilen.length) { bekleyen = eski; throw hata(409, u.reddedilen[0].neden); } jsonYaz('bekleyen.json', bekleyen); gunluk(k, l); yenile('uygulama'); tik(); };
+  const kabul = (l, k) => { const eski = bekleyen; bekleyen = [...bekleyen, ...l]; const u = uygula(bytes, bekleyen); if (u.reddedilen.length) { bekleyen = eski; throw hata(409, u.reddedilen[0].neden); } kuyrukYaz(); gunluk(k, l); yenile('uygulama'); tik(); };
   if (p === '/api/durum') return ver(url.searchParams.get('rev') === rev + bugun() + excelAcik() ? { ayni: true } : { ...durum(o), imza: rev + bugun() + excelAcik() });
   if (p === '/api/cikis' && req.method === 'POST') { delete guvenlik.oturum[o.anahtar]; jsonYaz('guvenlik.json', guvenlik); return ver({}); }
   if (p === '/api/sifre' && req.method === 'POST') { yon(); const g = await json(); sinir('p'); if (!dogru(String(g.eski || ''), guvenlik.sifre)) throw hata(400, 'Eski şifre yanlış.'); if (String(g.yeni || '').length < 6) throw hata(400, 'Yeni şifre en az 6 karakter olmalı.'); guvenlik.sifre = ozet(String(g.yeni)); for (const [k, x] of Object.entries(guvenlik.oturum)) if (x.rol === 'yonetici' && k !== o.anahtar) delete guvenlik.oturum[k]; jsonYaz('guvenlik.json', guvenlik); return ver({}); }
@@ -130,6 +134,7 @@ async function api(req, res, url) {
     let i; try { i = denetle({ tip: 'ekle', sayfa: 'talepler', veri: { tarih: bugun(), daire: o.daire, konu: String(g.konu || '').slice(0, 120), aciklama: String(g.aciklama || '').slice(0, 1000), durum: 'Yeni' } }); } catch (e) { throw hata(400, e.message); }
     kabul([i], 'daire ' + o.daire); return ver({ ...durum(o), imza: '' });
   }
+  if (p === '/api/bulut-onay' && req.method === 'POST') { yon(); if (!bulut) throw hata(400, 'Bulut bağlı değil.'); await bulut.onayla(); return ver({ ...durum(o), imza: '' }); }
   if (p === '/api/belge' && req.method === 'POST') { yon(); const b = await govde(req, 12e6), t = dosyaTuru(b); if (!t) throw hata(415, 'Yalnız JPG, PNG, WEBP veya PDF yükleyebilirsiniz.'); const ad = bugun() + '-' + crypto.randomBytes(5).toString('hex') + t; fs.writeFileSync(path.join(BELGE, ad), b); return ver({ ad }); }
   if (p.startsWith('/api/belge/')) {
     const ad = path.basename(decodeURIComponent(p.slice(11))), f = path.join(BELGE, ad); if (o.rol === 'sakin' && !(veri.ayar.sakinGider === 'Evet' && veri.giderler.some(g => g.belge === ad))) throw hata(403, 'İzin yok.');
@@ -149,10 +154,19 @@ const sunucu = http.createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': TUR[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }); fs.createReadStream(f).pipe(res);
   } catch (e) { if (!e.kod) console.error(e); if (!res.headersSent) { res.writeHead(e.kod && typeof e.kod === 'number' ? e.kod : 500, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ hata: e.kod ? e.message : 'Beklenmeyen bir hata oldu.' })); } }
 });
-tik(); if (!veri && okumaHatasi) console.error('Excel okunamadı:', okumaHatasi);
-setInterval(tik, 700);
+// ---- Bulut ----
+const bagla = () => { if (!kayit.bulut) return; bulut = kopru({
+  ayar: () => ({ ...kayit.bulut }), ayarYaz: o => { kayit.bulut = o; kuyrukYaz(); }, etkin: () => { if (!veri) throw new Error('Excel dosyası okunamadı.'); if (okumaHatasi) throw Object.assign(new Error(okumaHatasi), { kod: 1 }); return bekleyen.length ? uygula(bytes, bekleyen).bytes : bytes; },
+  kuyrugaEkle: (l, o) => { bekleyen = [...bekleyen, ...l]; kayit.bulut = o; kuyrukYaz(); if (l.length) { gunluk('bulut', l); yenile('uygulama'); tik(); } },
+  belgeler: { liste: () => fs.readdirSync(BELGE).filter(f => TUR[path.extname(f)] && !f.startsWith('.')), oku: f => fs.readFileSync(path.join(BELGE, path.basename(f))), yaz: (f, b) => { if (/^[\w-]+\.(jpg|png|webp|pdf)$/.test(f)) fs.writeFileSync(path.join(BELGE, f), b); } },
+  sifre: () => guvenlik.sifre, uyar, degisti: () => { rev++; } }); };
+const bulutDosya = path.join(VERI, 'bulut-kurulum.json');   // BULUTA-KUR bunu bırakır
+const bagla0 = () => { if (!bulut) bagla(); };
+const bulutBak = () => { if (!fs.existsSync(bulutDosya)) return; const y = jsonOku('bulut-kurulum.json', null); fs.unlinkSync(bulutDosya); if (!y?.adres) return; if (kayit.bulut?.adres !== y.adres || kayit.bulut?.anahtar !== y.anahtar) kayit.bulut = { ...(kayit.bulut?.adres === y.adres ? kayit.bulut : {}), ...y }; kuyrukYaz(); if (!bulut) bagla(); };
 sunucu.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `Zilpano zaten çalışıyor: http://localhost:${PORT}` : e.message); process.exit(1); });
+tik(); if (!veri && okumaHatasi) console.error('Excel okunamadı:', okumaHatasi);
+setInterval(tik, 700); bulutBak(); bagla0(); setInterval(bulutBak, 3000);
 sunucu.listen(PORT, () => {
-  console.log(`\n  ZILPANO çalışıyor. Bu pencere açık kaldıkça uygulama da açık kalır.\n\n  Bu bilgisayarda : http://localhost:${PORT}`); for (const a of adresler()) console.log(`  Telefonda       : ${a}`); console.log(`  Excel dosyası   : ${EXCEL}\n`);
+  console.log(`\n  ZILPANO çalışıyor. Bu pencere açık kaldıkça uygulama da açık kalır.\n\n  Bu bilgisayarda : http://localhost:${PORT}`); if (kayit.bulut) console.log(`  İnternette      : ${kayit.bulut.adres}`); for (const a of adresler()) console.log(`  Evde telefonda  : ${a}`); console.log(`  Excel dosyası   : ${EXCEL}\n`);
   otomatikKaydet(); if (!arg.includes('--tarayici-yok') && WIN) spawn('cmd', ['/c', 'start', '', `http://localhost:${PORT}`], { stdio: 'ignore', windowsHide: true });
 });
