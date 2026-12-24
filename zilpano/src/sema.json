@@ -1,0 +1,47 @@
+{
+ "ilkSatir": 5, "baslikSatiri": 4, "sonSatir": 3000,
+ "ayarlar": {
+  "sayfa": "Ayarlar",
+  "alanlar": [
+   ["ad","Apartman adı","metin","","Raporlarda ve giriş ekranında görünür."],
+   ["adres","Adres","metin","",""],
+   ["yonetici","Yönetici","metin","","Makbuz ve raporlarda imza yeri. Yönetim devrinde burayı değiştirin."],
+   ["yoneticiTel","Yönetici telefonu","metin","",""],
+   ["iban","IBAN","metin","","Sakin ekranında ve hatırlatma mesajında görünür."],
+   ["alici","Hesap adı (alıcı)","metin","",""],
+   ["baslangic","Başlangıç tarihi","tarih","","Defterin açıldığı ayın ilk günü. Devir tutarları bu tarihe aittir."],
+   ["devirNakit","Devreden nakit kasa","para",0,"Başlangıç tarihinde elde olan nakit."],
+   ["devirBanka","Devreden banka bakiyesi","para",0,"Başlangıç tarihinde bankadaki para."],
+   ["sonOdemeGunu","Aidat son ödeme günü","sayi",10,"Ayın kaçında? 1 ile 28 arası."],
+   ["gecikmeOrani","Aylık gecikme tazminatı (%)","sayi",5,"KMK m. 20: aylık yüzde 5. Kullanmıyorsanız 0 yazın."],
+   ["yenidenDegerleme","Yeniden değerleme oranı (%)","sayi",27.83,"2026 yılı oranı (VUK Genel Tebliği 599, RG 24.11.2026). Her yıl güncelleyin."],
+   ["projeOnay","İşletme projesi onay tarihi","tarih","","Kat malikleri kurulunun onay tarihi."],
+   ["sakinGider","Sakinler giderleri görsün","secim","Evet","Evet / Hayır",["Evet","Hayır"]],
+   ["sakinCizelge","Sakinler aidat çizelgesini görsün","secim","Hayır","Hayır: yalnız kaç dairenin ödediği. Maskeli: A*** Y***. Açık: ad ve daire.",["Hayır","Maskeli","Açık"]]
+  ]
+ },
+ "sayfalar": {
+  "daireler": {"sayfa":"Daireler","ipucu":"Her daire bir satır. Blok varsa daireyi A-1, B-3 gibi yazın.","kolonlar":[
+    ["daire","Daire","metin",9,1],["malik","Malik","metin",24],["malikTel","Malik Telefon","metin",17],["oturan","Oturan (kiracı)","metin",24],["oturanTel","Oturan Telefon","metin",17],["aidat","Aylık Aidat","para",14],["arsa","Arsa Payı","sayi",11],["devir","Devreden Borç","para",15],["kod","Giriş Kodu","metin",12]]},
+  "borclar": {"sayfa":"Borçlar","ipucu":"Herkese borç yazmak için Daire sütununa TÜMÜ yazın. Tutar daire başınadır.","kolonlar":[
+    ["tarih","Tarih","tarih",13,1],["daire","Daire","metin",10,1],["tur","Tür","secim",20,1,["Aidat","Yakıt","Ek Bütçe","Demirbaş","Su","Gecikme Tazminatı","Diğer"]],["tutar","Tutar","para",14,1],["vade","Son Ödeme","tarih",13],["aciklama","Açıklama","metin",44]]},
+  "tahsilat": {"sayfa":"Tahsilat","ipucu":"Gelen her ödeme bir satır. Kısmi ödeme de yazılabilir; en eski borçtan düşülür. Mahsup kasayı etkilemez.","kolonlar":[
+    ["tarih","Tarih","tarih",13,1],["daire","Daire","metin",10,1],["tutar","Tutar","para",14,1],["yol","Ödeme Yolu","secim",13,1,["Nakit","Banka","Mahsup"]],["makbuz","Makbuz No","metin",14],["aciklama","Açıklama","metin",44]]},
+  "giderler": {"sayfa":"Giderler","ipucu":"Veresiye aldıysanız Ödeme Yolu'na Veresiye yazın. Ödeyince Nakit/Banka yapıp Ödeme Tarihi'ni girin.","kolonlar":[
+    ["tarih","Tarih","tarih",13,1],["kategori","Kategori","secim",20,1,["Temizlik","Elektrik","Su","Doğalgaz / Yakıt","Asansör","Bakım Onarım","Personel","Sigorta","Bahçe","Kırtasiye / Banka","Demirbaş","Diğer"]],["firma","Firma / Kişi","metin",24],["tutar","Tutar","para",14,1],["yol","Ödeme Yolu","secim",13,1,["Nakit","Banka","Veresiye"]],["vade","Vade","tarih",13],["odeme","Ödeme Tarihi","tarih",14],["belge","Belge","metin",22],["aciklama","Açıklama","metin",40]]},
+  "gelirler": {"sayfa":"Gelirler","ipucu":"Aidat dışındaki gelirler: kira, faiz, bağış gibi.","kolonlar":[
+    ["tarih","Tarih","tarih",13,1],["kaynak","Kaynak","metin",28,1],["tutar","Tutar","para",14,1],["yol","Hesap","secim",13,1,["Nakit","Banka"]],["aciklama","Açıklama","metin",44]]},
+  "transfer": {"sayfa":"Transfer","ipucu":"Kasadaki parayı bankaya yatırdığınızda veya bankadan çektiğinizde yazın. Gelir ya da gider sayılmaz.","kolonlar":[
+    ["tarih","Tarih","tarih",13,1],["yon","Yön","secim",18,1,["Nakit > Banka","Banka > Nakit"]],["tutar","Tutar","para",14,1],["aciklama","Açıklama","metin",44]]},
+  "sayim": {"sayfa":"Kasa Sayımı","ipucu":"Ay sonunda elinizdeki parayı sayıp yazın. Fark sütunu hatanın hangi ayda başladığını gösterir.","kolonlar":[
+    ["ay","Ay (o aydan bir tarih)","tarih",22,1],["nakit","Sayılan Nakit","para",16],["banka","Banka Bakiyesi","para",16],["not","Not","metin",36]]},
+  "butce": {"sayfa":"Bütçe","ipucu":"İşletme projesi: kategori başına yıllık tahmini gider. Kategori adları Giderler ile aynı olmalı.","kolonlar":[
+    ["yil","Yıl","sayi",9,1],["kategori","Kategori","metin",22,1],["tutar","Yıllık Bütçe","para",16,1],["onceki","Önceki Yıl","para",16],["aciklama","Açıklama","metin",36]]},
+  "duyurular": {"sayfa":"Duyurular","ipucu":"Sakinler bu metinleri uygulamada görür.","kolonlar":[
+    ["tarih","Tarih","tarih",13,1],["baslik","Başlık","metin",34,1],["metin","Metin","metin",80],["onemli","Önemli","secim",10,0,["Evet","Hayır"]]]},
+  "talepler": {"sayfa":"Talepler","ipucu":"Sakinlerin uygulamadan gönderdiği arıza ve istekler buraya düşer.","kolonlar":[
+    ["tarih","Tarih","tarih",13,1],["daire","Daire","metin",10],["konu","Konu","metin",30,1],["aciklama","Açıklama","metin",54],["durum","Durum","secim",13,0,["Yeni","İşlemde","Çözüldü"]],["yanit","Yanıt","metin",44]]},
+  "bakim": {"sayfa":"Bakım","ipucu":"Asansör bakımı, sigorta, yangın tüpü gibi tekrarlayan işler. Sonraki tarih kendiliğinden hesaplanır.","kolonlar":[
+    ["is","İş","metin",30,1],["son","Son Yapılan","tarih",14],["periyot","Kaç Ayda Bir","sayi",13],["firma","Firma","metin",24],["tel","Telefon","metin",17],["not","Not","metin",36]]}
+ }
+}

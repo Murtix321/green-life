@@ -1,0 +1,6 @@
+node_modules/
+.gecici/
+# gerçek apartman verisi asla depoya girmesin
+/*.xlsx
+zilpano-veri/
+*.tmp

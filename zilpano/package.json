@@ -1,0 +1,6 @@
+{
+  "name": "zilpano", "version": "1.0.0", "private": true, "type": "commonjs",
+  "description": "Excel ile eşitlenen apartman yönetim uygulaması",
+  "scripts": { "start": "node sunucu.js", "derle": "node arac/derle.mjs", "test": "node --test test/cekirdek.test.mjs" },
+  "devDependencies": { "@fontsource/barlow": "^5.0.0", "@fontsource/barlow-semi-condensed": "^5.0.0", "esbuild": "^0.28.0", "fflate": "^0.8.2", "qrcode-generator": "^1.4.4" }
+}
