@@ -176,15 +176,39 @@ def kur(ornek):
     t.conditional_formatting.add('C5:N204',FormulaRule(formula=['AND(C5<>"",C5=0)'],fill=PatternFill('solid',bgColor='D9F2E5'),font=Font(color='14734D',bold=True)))
     t.conditional_formatting.add('C5:N204',FormulaRule(formula=['AND(C5<>"",C5>0)'],fill=PatternFill('solid',bgColor='FBDAD5'),font=Font(color='A32A1B')))
     t.freeze_panes='C5'; t.page_setup.orientation='landscape'; t.page_setup.fitToWidth=1; t.page_setup.fitToHeight=0; t.sheet_properties.pageSetUpPr.fitToPage=True
-    renk={'Başla':MAVI,'Özet':'1F8F63','Aidat Tablosu':'1F8F63'}
+    fatura_sayfasi(wb,['Temizlik','Elektrik','Asansör','Doğalgaz / Yakıt','Bakım Onarım','Sigorta'] if ornek else ['Bahçe Suyu','Asansör Bakım','Asansör Elektrik','Asansör Telefon','Bina Aydınlatma','Temizlik','Masraf'],aylar)
+    renk={'Fatura Tablosu':'1F8F63','Başla':MAVI,'Özet':'1F8F63','Aidat Tablosu':'1F8F63'}
     for x in (b,o):
         x.page_setup.orientation='landscape'; x.page_setup.fitToWidth=1; x.page_setup.fitToHeight=0; x.sheet_properties.pageSetUpPr=PageSetupProperties(fitToPage=True)
     for s in wb: s.sheet_properties.tabColor=renk.get(s.title,'F5B324')
     return wb
 
+def fatura_sayfasi(wb,kalem,aylar):
+    """Kalem x ay tablosu; Giderler sayfasından kendiliğinden dolar."""
+    f=wb.create_sheet('Fatura Tablosu',3); baslik(f,'Fatura Tablosu','Giderler sayfasına yazdıklarınız burada ay ay toplanır. Yıl, Özet sayfasındaki yıldır. Yeni kalemi sarı sütuna ekleyin.',0)
+    for i,h in enumerate(['Gider Kalemi']+aylar+['Yıl Toplamı'],1): hucre_baslik(f.cell(HR,i),h); f.column_dimensions[L(i)].width=24 if i==1 else 12.5
+    g=lambda a:rng('giderler',a); n=18; son=R0+n-1
+    ara=lambda m:f'{g("tarih")},">="&DATE(Özet!$B$3,{m},1),{g("tarih")},"<"&DATE(Özet!$B$3,{m}+1,1)'
+    for i in range(n):
+        r=R0+i; c=f.cell(r,1,kalem[i] if i<len(kalem) else None); c.font=Font(name=F,size=10,color='0000FF'); c.fill=PatternFill('solid',fgColor=GIRIS); c.border=kutu
+        for m in range(1,13): fx(f.cell(r,m+1),f'=IF($A{r}="","",SUMIFS({g("tutar")},{g("kategori")},$A{r},{ara(m)}))')
+        fx(f.cell(r,14),f'=IF($A{r}="","",SUM(B{r}:M{r}))')
+    et=['Listede olmayan','Toplam Tutar','Daire Başı Düşen','Yazılan Aidat (daire başı)']; B=lambda a:rng('borclar',a); dn=f'COUNTA({rng("daireler","daire")})'
+    for k,t in enumerate(et):
+        r=son+1+k; c=f.cell(r,1,t); c.font=Font(name=F,size=10,bold=True); c.border=kutu
+        for m in range(1,13):
+            x=L(m+1); ba=f'{B("tarih")},">="&DATE(Özet!$B$3,{m},1),{B("tarih")},"<"&DATE(Özet!$B$3,{m}+1,1)'
+            fx(f.cell(r,m+1),[f'={x}{son+2}-SUM({x}{R0}:{x}{son})',f'=SUMIFS({g("tutar")},{ara(m)})',f'=IF({dn}=0,0,{x}{son+2}/{dn})',
+              f'=IF({dn}=0,0,SUMIFS({B("tutar")},{B("tur")},"Aidat",{B("daire")},"TÜMÜ",{ba})+SUMIFS({B("tutar")},{B("tur")},"Aidat",{B("daire")},"<>TÜMÜ",{ba})/{dn})'][k],bold=k>0)
+        fx(f.cell(r,14),f'=SUM(B{r}:M{r})',bold=True)
+        for j in range(1,15):
+            if k==1: f.cell(r,j).fill=PatternFill('solid',fgColor='FFE34D')
+            if k==2: f.cell(r,j).fill=PatternFill('solid',fgColor='E5533A'); f.cell(r,j).font=Font(name=F,size=10,bold=True,color='FFFFFF')
+    f.freeze_panes='B5'; f.page_setup.orientation='landscape'; f.page_setup.fitToWidth=1; f.page_setup.fitToHeight=0; f.sheet_properties.pageSetUpPr=PageSetupProperties(fitToPage=True)
+
 def doldur(ay,W):
     random.seed(7); d=dt.date
-    deg=dict(ad='Çınar Apartmanı (örnek)',adres='Örnek Mah. Çınar Sok. No: 14',yonetici='Selin Aksoy',yoneticiTel='0500 000 00 00',iban='TR00 0000 0000 0000 0000 0000 00',alici='Çınar Apt. Yönetimi',baslangic=d(2026,1,1),devirNakit=3200,devirBanka=18450,projeOnay=d(2026,1,18))
+    deg=dict(ad='Çınar Apartmanı (örnek)',adres='Örnek Mah. Çınar Sok. No: 14',yonetici='Selin Aksoy',yoneticiTel='0500 000 00 00',iban='TR00 0000 0000 0000 0000 0000 00',alici='Çınar Apt. Yönetimi',baslangic=d(2026,1,1),devirNakit=3200,devirBanka=18450,projeOnay=d(2026,1,18),aidatYontemi='Sabit tutar')
     for k,v in deg.items(): ay.cell(R0+AY.index(k),2).value=v
     def yaz(k,rows):
         for i,row in enumerate(rows):

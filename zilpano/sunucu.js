@@ -54,7 +54,8 @@ var sema_default = {
       ["yenidenDegerleme", "Yeniden de\u011Ferleme oran\u0131 (%)", "sayi", 27.83, "2026 y\u0131l\u0131 oran\u0131 (VUK Genel Tebli\u011Fi 599, RG 24.11.2026). Her y\u0131l g\xFCncelleyin."],
       ["projeOnay", "\u0130\u015Fletme projesi onay tarihi", "tarih", "", "Kat malikleri kurulunun onay tarihi."],
       ["sakinGider", "Sakinler giderleri g\xF6rs\xFCn", "secim", "Evet", "Evet / Hay\u0131r", ["Evet", "Hay\u0131r"]],
-      ["sakinCizelge", "Sakinler aidat \xE7izelgesini g\xF6rs\xFCn", "secim", "Hay\u0131r", "Hay\u0131r: yaln\u0131z ka\xE7 dairenin \xF6dedi\u011Fi. Maskeli: A*** Y***. A\xE7\u0131k: ad ve daire.", ["Hay\u0131r", "Maskeli", "A\xE7\u0131k"]]
+      ["sakinCizelge", "Sakinler aidat \xE7izelgesini g\xF6rs\xFCn", "secim", "Hay\u0131r", "Hay\u0131r: yaln\u0131z ka\xE7 dairenin \xF6dedi\u011Fi. Maskeli: A*** Y***. A\xE7\u0131k: ad ve daire.", ["Hay\u0131r", "Maskeli", "A\xE7\u0131k"]],
+      ["aidatYontemi", "Aidat nas\u0131l belirleniyor", "secim", "Faturalara g\xF6re", "Faturalara g\xF6re: ay\u0131n giderleri dairelere b\xF6l\xFCn\xFCr. Sabit tutar: Daireler sayfas\u0131ndaki ayl\u0131k aidat.", ["Faturalara g\xF6re", "Sabit tutar"]]
     ]
   },
   sayfalar: {
@@ -87,7 +88,7 @@ var sema_default = {
     ] },
     giderler: { sayfa: "Giderler", ipucu: "Veresiye ald\u0131ysan\u0131z \xD6deme Yolu'na Veresiye yaz\u0131n. \xD6deyince Nakit/Banka yap\u0131p \xD6deme Tarihi'ni girin.", kolonlar: [
       ["tarih", "Tarih", "tarih", 13, 1],
-      ["kategori", "Kategori", "secim", 20, 1, ["Temizlik", "Elektrik", "Su", "Do\u011Falgaz / Yak\u0131t", "Asans\xF6r", "Bak\u0131m Onar\u0131m", "Personel", "Sigorta", "Bah\xE7e", "K\u0131rtasiye / Banka", "Demirba\u015F", "Di\u011Fer"]],
+      ["kategori", "Kategori", "secim", 20, 1, ["Bah\xE7e Suyu", "Asans\xF6r Bak\u0131m", "Asans\xF6r Elektrik", "Asans\xF6r Telefon", "Bina Ayd\u0131nlatma", "Temizlik", "Masraf", "Elektrik", "Su", "Do\u011Falgaz / Yak\u0131t", "Asans\xF6r", "Bak\u0131m Onar\u0131m", "Personel", "Sigorta", "Bah\xE7e", "K\u0131rtasiye / Banka", "Demirba\u015F", "Di\u011Fer"]],
       ["firma", "Firma / Ki\u015Fi", "metin", 24],
       ["tutar", "Tutar", "para", 14, 1],
       ["yol", "\xD6deme Yolu", "secim", 13, 1, ["Nakit", "Banka", "Veresiye"]],
@@ -1452,7 +1453,9 @@ function uygula(bytes2, islemler) {
         for (const [k, d] of Object.entries(i2.veri)) {
           const n = sema_default.ayarlar.alanlar.findIndex((a) => a[0] === k);
           if (n < 0) throw new Error("Bilinmeyen ayar: " + k);
-          koy(sema_default.ayarlar.sayfa, sema_default.ilkSatir + n, { 2: hucreye(sema_default.ayarlar.alanlar[n][2], d) });
+          const no2 = sema_default.ilkSatir + n;
+          if (ham[sema_default.ayarlar.sayfa] && !ham[sema_default.ayarlar.sayfa].get(no2)?.[1]) koy(sema_default.ayarlar.sayfa, no2, { 1: sema_default.ayarlar.alanlar[n][1] });
+          koy(sema_default.ayarlar.sayfa, no2, { 2: hucreye(sema_default.ayarlar.alanlar[n][2], d) });
         }
         continue;
       }
@@ -1512,7 +1515,7 @@ function denetle(i2, v) {
     }
     d = String(d).trim();
     if (d.length > 2e3) throw new Error(`${ad} \xE7ok uzun.`);
-    if (["yol", "yon", "durum", "sakinGider", "sakinCizelge"].includes(k) && !secenek.includes(d)) throw new Error(`${ad} ge\xE7ersiz.`);
+    if (["yol", "yon", "durum", "sakinGider", "sakinCizelge", "aidatYontemi"].includes(k) && !secenek.includes(d)) throw new Error(`${ad} ge\xE7ersiz.`);
     return d;
   };
   if (i2?.tip === "ayar") return { tip: "ayar", veri: Object.fromEntries(Object.entries(i2.veri || {}).map(([k, d]) => {

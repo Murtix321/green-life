@@ -38,6 +38,10 @@ Uygulama bilgisayar kapalıyken de çalışır. Excel dosyası, `BASLAT.bat` aç
 Sayfa ve sütun adlarını değiştirmeyin. Satırları sıralayabilir, silebilir, ekleyebilirsiniz.
 Her yazmadan önce eski dosya `zilpano-veri/<dosya>/yedekler` içine kopyalanır (son 30 kopya ve son 60 günün birer kopyası). Fiş fotoğrafları `belgeler` klasöründedir. Yedek almak için Excel dosyasını ve `zilpano-veri` klasörünü kopyalayın.
 
+## Aidat faturalara göre değişiyorsa
+
+Ayarlar'da "Aidat nasıl belirleniyor" seçeneği **Faturalara göre** iken: Aidat > Fatura tablosu'nda kutuya dokunup faturayı girin (ya da Excel'de Giderler sayfasına yazın). Program toplamı dairelere böler, "Aidatı yaz" deyince borç olur. Fatura sonradan değişirse pano uyarır. Excel'deki Fatura Tablosu sayfası aynı tabloyu formülle gösterir.
+
 ## Bilinmesi gerekenler
 
 - Buluta kurmadıysanız, bilgisayar kapalıyken veya evin dışındayken telefonlar bağlanamaz.

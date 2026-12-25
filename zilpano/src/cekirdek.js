@@ -102,7 +102,8 @@ export function uygula(bytes, islemler) {
       if (i.tip === 'ayar') {
         for (const [k, d] of Object.entries(i.veri)) {
           const n = sema.ayarlar.alanlar.findIndex(a => a[0] === k); if (n < 0) throw new Error('Bilinmeyen ayar: ' + k);
-          koy(sema.ayarlar.sayfa, sema.ilkSatir + n, { 2: hucreye(sema.ayarlar.alanlar[n][2], d) });
+          const no = sema.ilkSatir + n; if (ham[sema.ayarlar.sayfa] && !ham[sema.ayarlar.sayfa].get(no)?.[1]) koy(sema.ayarlar.sayfa, no, { 1: sema.ayarlar.alanlar[n][1] });   // eski dosyada bu ayar satırı yok
+          koy(sema.ayarlar.sayfa, no, { 2: hucreye(sema.ayarlar.alanlar[n][2], d) });
         }
         continue;
       }
@@ -134,7 +135,7 @@ export function denetle(i, v) {
     if (tip === 'tarih') { if (!gecerli(d) || d < '2000-01-01' || d > '2100-01-01') throw new Error(`${ad} geçersiz.`); return d; }
     if (tip === 'sayi') { if (typeof d !== 'number' || !isFinite(d)) throw new Error(`${ad} geçersiz.`); return d; }
     d = String(d).trim(); if (d.length > 2000) throw new Error(`${ad} çok uzun.`);
-    if (['yol', 'yon', 'durum', 'sakinGider', 'sakinCizelge'].includes(k) && !secenek.includes(d)) throw new Error(`${ad} geçersiz.`);
+    if (['yol', 'yon', 'durum', 'sakinGider', 'sakinCizelge', 'aidatYontemi'].includes(k) && !secenek.includes(d)) throw new Error(`${ad} geçersiz.`);
     return d;
   };
   if (i?.tip === 'ayar') return { tip: 'ayar', veri: Object.fromEntries(Object.entries(i.veri || {}).map(([k, d]) => { const a = sema.ayarlar.alanlar.find(x => x[0] === k); if (!a) throw new Error('Bilinmeyen ayar.'); return [k, alan([a[0], a[1], a[2], 0, 0, a[5]], d)]; })) };
