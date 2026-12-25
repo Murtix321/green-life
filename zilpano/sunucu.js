@@ -55,7 +55,8 @@ var sema_default = {
       ["projeOnay", "\u0130\u015Fletme projesi onay tarihi", "tarih", "", "Kat malikleri kurulunun onay tarihi."],
       ["sakinGider", "Sakinler giderleri g\xF6rs\xFCn", "secim", "Evet", "Evet / Hay\u0131r", ["Evet", "Hay\u0131r"]],
       ["sakinCizelge", "Sakinler aidat \xE7izelgesini g\xF6rs\xFCn", "secim", "Hay\u0131r", "Hay\u0131r: yaln\u0131z ka\xE7 dairenin \xF6dedi\u011Fi. Maskeli: A*** Y***. A\xE7\u0131k: ad ve daire.", ["Hay\u0131r", "Maskeli", "A\xE7\u0131k"]],
-      ["aidatYontemi", "Aidat nas\u0131l belirleniyor", "secim", "Faturalara g\xF6re", "Faturalara g\xF6re: ay\u0131n giderleri dairelere b\xF6l\xFCn\xFCr. Sabit tutar: Daireler sayfas\u0131ndaki ayl\u0131k aidat.", ["Faturalara g\xF6re", "Sabit tutar"]]
+      ["aidatYontemi", "Aidat nas\u0131l belirleniyor", "secim", "Faturalara g\xF6re", "Faturalara g\xF6re: ay\u0131n giderleri dairelere b\xF6l\xFCn\xFCr. Sabit tutar: Daireler sayfas\u0131ndaki ayl\u0131k aidat.", ["Faturalara g\xF6re", "Sabit tutar"]],
+      ["aidatHaric", "Aidata kat\u0131lmayan gider kalemleri", "metin", "Y\u0131ll\u0131k \xD6deme, Demirba\u015F, \xC7at\u0131", "Virg\xFClle ay\u0131r\u0131n. Bu kalemler ayl\u0131k aidat hesab\u0131na girmez, kasadan d\xFC\u015Fer."]
     ]
   },
   sayfalar: {
@@ -88,7 +89,7 @@ var sema_default = {
     ] },
     giderler: { sayfa: "Giderler", ipucu: "Veresiye ald\u0131ysan\u0131z \xD6deme Yolu'na Veresiye yaz\u0131n. \xD6deyince Nakit/Banka yap\u0131p \xD6deme Tarihi'ni girin.", kolonlar: [
       ["tarih", "Tarih", "tarih", 13, 1],
-      ["kategori", "Kategori", "secim", 20, 1, ["Bah\xE7e Suyu", "Asans\xF6r Bak\u0131m", "Asans\xF6r Elektrik", "Asans\xF6r Telefon", "Bina Ayd\u0131nlatma", "Temizlik", "Masraf", "Elektrik", "Su", "Do\u011Falgaz / Yak\u0131t", "Asans\xF6r", "Bak\u0131m Onar\u0131m", "Personel", "Sigorta", "Bah\xE7e", "K\u0131rtasiye / Banka", "Demirba\u015F", "Di\u011Fer"]],
+      ["kategori", "Kategori", "secim", 20, 1, ["Bah\xE7e Suyu", "Asans\xF6r Bak\u0131m", "Asans\xF6r Elektrik", "Asans\xF6r Telefon", "Bina Ayd\u0131nlatma", "Temizlik", "Masraf", "Y\u0131ll\u0131k \xD6deme", "Elektrik", "Su", "Do\u011Falgaz / Yak\u0131t", "Asans\xF6r", "Bak\u0131m Onar\u0131m", "Personel", "Sigorta", "Bah\xE7e", "K\u0131rtasiye / Banka", "Demirba\u015F", "Di\u011Fer"]],
       ["firma", "Firma / Ki\u015Fi", "metin", 24],
       ["tutar", "Tutar", "para", 14, 1],
       ["yol", "\xD6deme Yolu", "secim", 13, 1, ["Nakit", "Banka", "Veresiye"]],
@@ -1321,6 +1322,7 @@ function yaz(bytes2, degisiklik) {
   z["xl/workbook.xml"] = strToU8(w);
   return zipSync(z, { level: 6 });
 }
+var sayfaAdlari = (bytes2) => Object.keys(ac(bytes2).yol).join("|");
 
 // src/cekirdek.js
 var GEC = "Gecikme Tazminat\u0131";
@@ -1796,6 +1798,10 @@ function kopru(y) {
     }
     const r = await json("", { rev: a.rev, ...g ? { kimlik: g.kimlik, islemler: g.islemler } : {}, sifre: y.sifre(), sorunlar: coz(y.etkin()).sorunlar.slice(0, 50) });
     for (const x2 of r.reddedilen || []) y.uyar(`Bir sat\u0131r bulutta da de\u011Fi\u015Fmi\u015F, buluttaki hali korundu: ${x2}`);
+    if (!g && !r.bytes && r.duzen !== void 0 && r.duzen !== sayfaAdlari(bay)) {
+      const s = await json("", { rev: r.rev, dosya: b64(bay), sifre: y.sifre() });
+      y.ayarYaz({ ...y.ayar(), rev: s.rev });
+    }
     if (r.bytes) {
       const n = { ...y.ayar(), rev: r.rev };
       delete n.giden;

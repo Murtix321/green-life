@@ -2,6 +2,7 @@
 import sema from './sema.json';
 import { oku, yaz } from './xlsx.js';
 export { sema };
+export { sayfaAdlari } from './xlsx.js';
 
 export const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 export const GEC = 'Gecikme Tazminatı';

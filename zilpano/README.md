@@ -42,6 +42,10 @@ Her yazmadan önce eski dosya `zilpano-veri/<dosya>/yedekler` içine kopyalanır
 
 Ayarlar'da "Aidat nasıl belirleniyor" seçeneği **Faturalara göre** iken: Aidat > Fatura tablosu'nda kutuya dokunup faturayı girin (ya da Excel'de Giderler sayfasına yazın). Program toplamı dairelere böler, "Aidatı yaz" deyince borç olur. Fatura sonradan değişirse pano uyarır. Excel'deki Fatura Tablosu sayfası aynı tabloyu formülle gösterir.
 
+## Excel'den çıktı almak
+
+`Yıllık Çıktı` (A4 yatay) ve `Aylık Çıktı` (A4 dikey) sayfaları tek sayfaya ayarlıdır. Sarı hücreden yılı veya ayı seçip Ctrl+P yapın. Aylık çıktıda borçlar varsayılan olarak yazmaz; sarı hücreden "Evet" seçilirse isim ve borçlar eklenir.
+
 ## Bilinmesi gerekenler
 
 - Buluta kurmadıysanız, bilgisayar kapalıyken veya evin dışındayken telefonlar bağlanamaz.

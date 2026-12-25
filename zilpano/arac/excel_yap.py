@@ -66,7 +66,7 @@ def kasa(yol, once):
 def fx(c, f, fmt=PARA, bold=False):
     c.value=f; c.number_format=fmt; c.font=Font(name=F,size=10,bold=bold); c.border=kutu; c.alignment=Alignment(horizontal='right')
 
-def kur(ornek):
+def kur(ornek,n_daire=12):
     wb=Workbook(); b=wb.active; b.title='Başla'; b.sheet_view.showGridLines=False
     b.column_dimensions['A'].width=24; b.column_dimensions['B'].width=96
     b['A1']='Zilpano'; b['A1'].font=Font(name=F,size=22,bold=True,color=MAVI)
@@ -88,6 +88,8 @@ def kur(ornek):
      ('Giderler','05.12.2026 | Bakım Onarım | Yıldız Nalbur | 2.400,00 | Veresiye | 05.01.2027 | (boş) | (boş) | Boya'),
      ('',''),('OTOMATİK SAYFALAR',''),
      ('Özet','Ay ay gelir, gider, kasa ve sayım farkı.'),
+     ('Yıllık Çıktı','A4 yatay, tek sayfa. Yılı seçin, Ctrl+P ile yazdırın.'),
+     ('Aylık Çıktı','A4 dikey, tek sayfa. Panoya asılacak aylık bildirim. Ayı seçin, Ctrl+P ile yazdırın.'),
      ('Aidat Tablosu','Hangi daire hangi ayı ödemiş. ✓ ödendi, rakam kalan borçtur.')]
     for i,(a,t) in enumerate(sat,4):
         b.cell(i,1,a).font=Font(name=F,size=11,bold=True,color=MAVI if a.isupper() else '1B2333'); b.cell(i,2,t).font=Font(name=F,size=11,color='1B2333')
@@ -124,8 +126,8 @@ def kur(ornek):
     for r in range(R0,R0+120): fx(w.cell(r,7),f'=IF(OR($B{r}="",$C{r}=""),"",EDATE($B{r},$C{r}))',TARIH)
     w.conditional_formatting.add(f'G{R0}:G{R0+119}',FormulaRule(formula=[f'AND(G{R0}<>"",G{R0}<TODAY())'],fill=PatternFill('solid',bgColor='FBDAD5')))
     # Özet
-    o=wb.create_sheet('Özet',1); baslik(o,'Özet','Yılı değiştirin, tablo o yıla göre hesaplanır.',0)
-    o['A3']='Yıl'; o['A3'].font=Font(name=F,size=11,bold=True); o['B3']=2026 if ornek else '=YEAR(TODAY())'; o['B3'].fill=PatternFill('solid',fgColor=GIRIS); o['B3'].font=Font(name=F,size=11,bold=True,color='0000FF'); o['B3'].border=kutu; o['B3'].number_format='0'
+    o=wb.create_sheet('Özet',1); baslik(o,'Özet','Yılı, Yıllık Çıktı sayfasındaki sarı hücreden (Q2) değiştirin.',0)
+    o['A3']='Yıl'; o['A3'].font=Font(name=F,size=11,bold=True); o['B3']="='Yıllık Çıktı'!$Q$2"; o['B3'].font=Font(name=F,size=11,bold=True); o['B3'].border=kutu; o['B3'].number_format='0'
     bas=['Ay','Ay Başı Kasa','Aidat Tahsilatı','Diğer Gelir','Ödenen Gider','Net','Ay Sonu Kasa','Tahakkuk (Borç)','Sayım Farkı']
     for i,t in enumerate(bas,1): hucre_baslik(o.cell(HR,i),t); o.column_dimensions[L(i)].width=17
     aylar='Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık'.split()
@@ -157,7 +159,7 @@ def kur(ornek):
     ch.set_categories(Reference(o,min_col=1,min_row=R0,max_row=HR+12)); ch.series[0].graphicalProperties.solidFill='1F8F63'; ch.series[1].graphicalProperties.solidFill='D9822B'
     ch.x_axis.delete=False; ch.y_axis.delete=False; ch.title.overlay=False; ch.legend.overlay=False; ch.legend.position='b'; ch.y_axis.numFmt='#,##0'; o.add_chart(ch,'A26')
     # Aidat Tablosu
-    t=wb.create_sheet('Aidat Tablosu',2); baslik(t,'Aidat Tablosu','✓ ödendi. Rakam, o ayın kalan borcudur. Yıl, Özet sayfasındaki yıldır. Ödemeler en eski borçtan düşülür.',0)
+    t=wb.create_sheet('Aidat Tablosu',2); baslik(t,'Aidat Tablosu','✓ ödendi. Rakam, o ayın kalan borcudur. Yılı Yıllık Çıktı sayfasından seçin. Ödemeler en eski borçtan düşülür.',0)
     for i,(h,x) in enumerate([('Daire',9),('Ad',24)]+[(a,11) for a in aylar]+[('Önceki Yıllardan',15),('Toplam Borç',15)],1): hucre_baslik(t.cell(HR,i),h); t.column_dimensions[L(i)].width=x
     Dn="Daireler!"
     TIK='#,##0.00;-#,##0.00;"✓"'
@@ -176,8 +178,11 @@ def kur(ornek):
     t.conditional_formatting.add('C5:N204',FormulaRule(formula=['AND(C5<>"",C5=0)'],fill=PatternFill('solid',bgColor='D9F2E5'),font=Font(color='14734D',bold=True)))
     t.conditional_formatting.add('C5:N204',FormulaRule(formula=['AND(C5<>"",C5>0)'],fill=PatternFill('solid',bgColor='FBDAD5'),font=Font(color='A32A1B')))
     t.freeze_panes='C5'; t.page_setup.orientation='landscape'; t.page_setup.fitToWidth=1; t.page_setup.fitToHeight=0; t.sheet_properties.pageSetUpPr.fitToPage=True
-    fatura_sayfasi(wb,['Temizlik','Elektrik','Asansör','Doğalgaz / Yakıt','Bakım Onarım','Sigorta'] if ornek else ['Bahçe Suyu','Asansör Bakım','Asansör Elektrik','Asansör Telefon','Bina Aydınlatma','Temizlik','Masraf'],aylar)
-    renk={'Fatura Tablosu':'1F8F63','Başla':MAVI,'Özet':'1F8F63','Aidat Tablosu':'1F8F63'}
+    kalem=['Temizlik','Elektrik','Asansör','Doğalgaz / Yakıt','Bakım Onarım','Sigorta'] if ornek else ['Bahçe Suyu','Asansör Bakım','Asansör Elektrik','Asansör Telefon','Bina Aydınlatma','Temizlik','Masraf']
+    fatura_sayfasi(wb,kalem,aylar); yillik_cikti(wb,len(kalem),10 if ornek else n_daire,aylar); aylik_cikti(wb,len(kalem),10 if ornek else n_daire,aylar)
+    t.print_area=f'A1:P{HR+(10 if ornek else n_daire)}'; wb['Fatura Tablosu'].print_area='A1:N27'
+    for x in wb: x.page_setup.paperSize=9
+    renk={'Yıllık Çıktı':'E5533A','Aylık Çıktı':'E5533A','Fatura Tablosu':'1F8F63','Başla':MAVI,'Özet':'1F8F63','Aidat Tablosu':'1F8F63'}
     for x in (b,o):
         x.page_setup.orientation='landscape'; x.page_setup.fitToWidth=1; x.page_setup.fitToHeight=0; x.sheet_properties.pageSetUpPr=PageSetupProperties(fitToPage=True)
     for s in wb: s.sheet_properties.tabColor=renk.get(s.title,'F5B324')
@@ -185,7 +190,7 @@ def kur(ornek):
 
 def fatura_sayfasi(wb,kalem,aylar):
     """Kalem x ay tablosu; Giderler sayfasından kendiliğinden dolar."""
-    f=wb.create_sheet('Fatura Tablosu',3); baslik(f,'Fatura Tablosu','Giderler sayfasına yazdıklarınız burada ay ay toplanır. Yıl, Özet sayfasındaki yıldır. Yeni kalemi sarı sütuna ekleyin.',0)
+    f=wb.create_sheet('Fatura Tablosu',3); baslik(f,'Fatura Tablosu','Giderler sayfasına yazdıklarınız burada ay ay toplanır. Yılı Yıllık Çıktı sayfasından seçin. Yeni kalemi sarı sütuna ekleyin.',0)
     for i,h in enumerate(['Gider Kalemi']+aylar+['Yıl Toplamı'],1): hucre_baslik(f.cell(HR,i),h); f.column_dimensions[L(i)].width=24 if i==1 else 12.5
     g=lambda a:rng('giderler',a); n=18; son=R0+n-1
     ara=lambda m:f'{g("tarih")},">="&DATE(Özet!$B$3,{m},1),{g("tarih")},"<"&DATE(Özet!$B$3,{m}+1,1)'
@@ -193,18 +198,100 @@ def fatura_sayfasi(wb,kalem,aylar):
         r=R0+i; c=f.cell(r,1,kalem[i] if i<len(kalem) else None); c.font=Font(name=F,size=10,color='0000FF'); c.fill=PatternFill('solid',fgColor=GIRIS); c.border=kutu
         for m in range(1,13): fx(f.cell(r,m+1),f'=IF($A{r}="","",SUMIFS({g("tutar")},{g("kategori")},$A{r},{ara(m)}))')
         fx(f.cell(r,14),f'=IF($A{r}="","",SUM(B{r}:M{r}))')
-    et=['Listede olmayan','Toplam Tutar','Daire Başı Düşen','Yazılan Aidat (daire başı)']; B=lambda a:rng('borclar',a); dn=f'COUNTA({rng("daireler","daire")})'
+    et=['Diğer','Toplam Tutar','Daire Başı Düşen','Yazılan Aidat (daire başı)','Aidata katılmayan gider']; B=lambda a:rng('borclar',a); dn=f'COUNTA({rng("daireler","daire")})'
+    har=lambda m:(f'SUMPRODUCT(({g("tarih")}>=DATE(Özet!$B$3,{m},1))*({g("tarih")}<DATE(Özet!$B$3,{m}+1,1))*({g("kategori")}<>"")'
+      f'*ISNUMBER(SEARCH(","&{g("kategori")}&",",","&SUBSTITUTE({ayar("aidatHaric")},", ",",")&",")),{g("tutar")})')
     for k,t in enumerate(et):
         r=son+1+k; c=f.cell(r,1,t); c.font=Font(name=F,size=10,bold=True); c.border=kutu
         for m in range(1,13):
             x=L(m+1); ba=f'{B("tarih")},">="&DATE(Özet!$B$3,{m},1),{B("tarih")},"<"&DATE(Özet!$B$3,{m}+1,1)'
-            fx(f.cell(r,m+1),[f'={x}{son+2}-SUM({x}{R0}:{x}{son})',f'=SUMIFS({g("tutar")},{ara(m)})',f'=IF({dn}=0,0,{x}{son+2}/{dn})',
-              f'=IF({dn}=0,0,SUMIFS({B("tutar")},{B("tur")},"Aidat",{B("daire")},"TÜMÜ",{ba})+SUMIFS({B("tutar")},{B("tur")},"Aidat",{B("daire")},"<>TÜMÜ",{ba})/{dn})'][k],bold=k>0)
+            fx(f.cell(r,m+1),[f'={x}{son+2}-SUM({x}{R0}:{x}{son})',f'=SUMIFS({g("tutar")},{ara(m)})-{x}{son+5}',f'=IF({dn}=0,0,ROUND({x}{son+2}/{dn},2))',
+              f'=IF({dn}=0,0,SUMIFS({B("tutar")},{B("tur")},"Aidat",{B("daire")},"TÜMÜ",{ba})+SUMIFS({B("tutar")},{B("tur")},"Aidat",{B("daire")},"<>TÜMÜ",{ba})/{dn})','='+har(m)][k],bold=k>0)
         fx(f.cell(r,14),f'=SUM(B{r}:M{r})',bold=True)
         for j in range(1,15):
             if k==1: f.cell(r,j).fill=PatternFill('solid',fgColor='FFE34D')
             if k==2: f.cell(r,j).fill=PatternFill('solid',fgColor='E5533A'); f.cell(r,j).font=Font(name=F,size=10,bold=True,color='FFFFFF')
     f.freeze_panes='B5'; f.page_setup.orientation='landscape'; f.page_setup.fitToWidth=1; f.page_setup.fitToHeight=0; f.sheet_properties.pageSetUpPr=PageSetupProperties(fitToPage=True)
+
+def _blok(ws,r,c,v,fmt=None,kalin=False,renk=None,yazi='1B2333',hiza='right',boy=10):
+    x=ws.cell(r,c,v); x.font=Font(name=F,size=boy,bold=kalin,color=yazi); x.border=kutu; x.alignment=Alignment(horizontal=hiza,vertical='center',shrink_to_fit=True)
+    if fmt: x.number_format=fmt
+    if renk: x.fill=PatternFill('solid',fgColor=renk)
+    return x
+def _sayfa(ws,yon,alan):
+    ws.sheet_view.showGridLines=False; ws.page_setup.orientation=yon; ws.page_setup.paperSize=9; ws.page_setup.fitToWidth=1; ws.page_setup.fitToHeight=1; ws.sheet_properties.pageSetUpPr=PageSetupProperties(fitToPage=True)
+    ws.print_area=alan; ws.print_options.horizontalCentered=True; m=ws.page_margins; m.left=m.right=.4; m.top=.5; m.bottom=.6; m.header=m.footer=.3
+    ws.oddFooter.left.text='Yazdırma: &D'; ws.oddFooter.right.text='Sayfa &P / &N'
+SY='#,##0.00;-#,##0.00;""'; TK='#,##0.00;-#,##0.00;"✓"'
+def yillik_cikti(wb,nk,nd,aylar):
+    w=wb.create_sheet('Yıllık Çıktı',1); FT="'Fatura Tablosu'!"; AT="'Aidat Tablosu'!"
+    w.column_dimensions['A'].width=27
+    for j in range(2,15): w.column_dimensions[L(j)].width=11.5
+    w.column_dimensions['O'].width=3; w.column_dimensions['P'].width=12
+    w['P2']='Yıl seçin'; w['P2'].font=Font(name=F,size=11,bold=True); q=w['Q2']; q.value='=YEAR(TODAY())'; q.fill=PatternFill('solid',fgColor=GIRIS); q.font=Font(name=F,size=14,bold=True,color='0000FF'); q.border=kutu; q.number_format='0'
+    w['P3']='Sonra Ctrl+P. Yalnız soldaki tablo, A4 yatay basılır.'; w['P3'].font=Font(name=F,size=9,color='5B6478')
+    v=DataValidation(type='list',formula1='"'+','.join(str(y) for y in range(2020,2041))+'"'); w.add_data_validation(v); v.add('Q2')
+    w.merge_cells('A1:N1'); w['A1']=f'={ayar("ad")}&""'; w['A1'].font=Font(name=F,size=18,bold=True,color=MAVI); w['A1'].alignment=Alignment(horizontal='center')
+    w.merge_cells('A2:N2'); w['A2']='=$Q$2&" yılı gider ve aidat çizelgesi"'; w['A2'].font=Font(name=F,size=12,color='5B6478'); w['A2'].alignment=Alignment(horizontal='center'); w.row_dimensions[1].height=28; w.row_dimensions[2].height=20
+    def bas(r,son): 
+        for j,h in enumerate(['Gider Kalemi' if son=='Yıl Toplamı' else 'Daire']+aylar+[son],1): hucre_baslik(w.cell(r,j),h)
+        w.row_dimensions[r].height=22
+    bas(4,'Yıl Toplamı'); r=5
+    for i in range(nk):
+        _blok(w,r,1,f'={FT}A{5+i}&""',hiza='left',kalin=True)
+        for j in range(2,15): _blok(w,r,j,f'={FT}{L(j)}{5+i}',SY)
+        w.row_dimensions[r].height=19; r+=1
+    ilk=r-nk
+    _blok(w,r,1,'Diğer',hiza='left',kalin=True)
+    for j in range(2,15): _blok(w,r,j,f'={L(j)}{r+1}-SUM({L(j)}{ilk}:{L(j)}{r-1})',SY)
+    r+=1
+    for t,sr,renk,yz in [('Toplam Tutar',24,'FFE34D','1B2333'),('Daire Başı Düşen Tutar',25,'E5533A','FFFFFF'),('İstenen Aidat (daire başı)',26,None,'1B2333'),('Yıllık / özel gider',27,'EEF1F7','1B2333')]:
+        _blok(w,r,1,t,hiza='left',kalin=True,renk=renk,yazi=yz)
+        for j in range(2,15): _blok(w,r,j,f'={FT}{L(j)}{sr}',SY,True,renk,yz)
+        w.row_dimensions[r].height=20; r+=1
+    r+=1; bas(r,'Toplam Borç'); r+=1; d0=r
+    for i in range(nd):
+        a=5+i; _blok(w,r,1,f'=IF({AT}$A{a}="","",{AT}$A{a}&IF({AT}$B{a}="",""," - "&{AT}$B{a}))',hiza='left',kalin=True)
+        for j in range(2,14): _blok(w,r,j,f'={AT}{L(j+1)}{a}',TK,hiza='center')
+        _blok(w,r,14,f'={AT}P{a}','#,##0.00;-#,##0.00;"-"',True); w.row_dimensions[r].height=20; r+=1
+    w.conditional_formatting.add(f'B{d0}:M{r-1}',FormulaRule(formula=[f'AND(B{d0}<>"",B{d0}=0)'],fill=PatternFill('solid',bgColor='D9F2E5'),font=Font(color='14734D',bold=True)))
+    w.conditional_formatting.add(f'B{d0}:M{r-1}',FormulaRule(formula=[f'AND(B{d0}<>"",B{d0}>0)'],fill=PatternFill('solid',bgColor='FBDAD5'),font=Font(color='A32A1B')))
+    w.cell(r,1,'✓ ödendi. Rakam, o aydan kalan borçtur (TL). Boş hücre: o ay borç yazılmadı.').font=Font(name=F,size=9,color='5B6478'); r+=2
+    w.cell(r,11,f'="Yönetici: "&{ayar("yonetici")}').font=Font(name=F,size=10); w.cell(r+1,11,'İmza:').font=Font(name=F,size=10)
+    _sayfa(w,'landscape',f'A1:N{r+2}'); w.freeze_panes='B5'
+def aylik_cikti(wb,nk,nd,aylar):
+    w=wb.create_sheet('Aylık Çıktı',2); FT="'Fatura Tablosu'!"; AT="'Aidat Tablosu'!"
+    for c,g in zip('ABCDEFG',(34,20,20,20,3,20,16)): w.column_dimensions[c].width=g
+    for a,t in (('F2','Ay seçin'),('F3','Borçlar yazsın mı?')): w[a]=t; w[a].font=Font(name=F,size=11,bold=True)
+    w['G2']='=INDEX({"'+'","'.join(aylar)+'"},MONTH(TODAY()))'; w['G3']='Hayır'
+    for a,l in (('G2',','.join(aylar)),('G3','Evet,Hayır')):
+        w[a].fill=PatternFill('solid',fgColor=GIRIS); w[a].font=Font(name=F,size=12,bold=True,color='0000FF'); w[a].border=kutu; v=DataValidation(type='list',formula1=f'"{l}"'); w.add_data_validation(v); v.add(a)
+    w['F4']='Yıl, Yıllık Çıktı sayfasından gelir.'; w['F4'].font=Font(name=F,size=9,color='5B6478'); w['F5']='Sonra Ctrl+P. A4 dikey basılır.'; w['F5'].font=Font(name=F,size=9,color='5B6478')
+    m='MATCH($G$2,{"'+'","'.join(aylar)+'"},0)'; al=lambda s,r0:f"INDEX({s}${'B' if s==FT else 'C'}{r0}:${'M' if s==FT else 'N'}{r0},{m})"
+    for a,t,b in (('A1',f'={ayar("ad")}&""',20),('A2',"=$G$2&\" \"&'Yıllık Çıktı'!$Q$2&\" aidat bildirimi\"",14)): w.merge_cells(f'{a}:D{a[1]}'); w[a]=t; w[a].font=Font(name=F,size=b,bold=b==20,color=MAVI if b==20 else '5B6478'); w[a].alignment=Alignment(horizontal='center',vertical='center')
+    w.row_dimensions[1].height=32; w.row_dimensions[2].height=24
+    def sat(r,t,f,renk=None,yz='1B2333',boy=12):
+        w.merge_cells(start_row=r,start_column=1,end_row=r,end_column=2); w.merge_cells(start_row=r,start_column=3,end_row=r,end_column=4)
+        _blok(w,r,1,t,hiza='left',kalin=bool(renk),renk=renk,yazi=yz,boy=boy); _blok(w,r,2,None,renk=renk); _blok(w,r,3,f,'#,##0.00 "TL";-#,##0.00 "TL";"-"',bool(renk),renk,yz,boy=boy); _blok(w,r,4,None,renk=renk); w.row_dimensions[r].height=24
+    sat(4,'Gider kalemi','Tutar',MAVI,'FFFFFF'); r=5
+    for i in range(nk): sat(r,f'={FT}A{5+i}&""',f'={al(FT,5+i)}'); r+=1
+    sat(r,'Diğer',f'=C{r+1}-SUM(C5:C{r-1})'); r+=1
+    sat(r,'Toplam tutar',f'={al(FT,24)}','FFE34D'); r+=1
+    sat(r,f'="Daire sayısı: "&COUNTA({rng("daireler","daire")})&". Daire başı düşen tutar"',f'={al(FT,25)}'); r+=1
+    sat(r,'ÖDENECEK AİDAT (daire başı)',f'=IF({al(FT,26)}=0,{al(FT,25)},{al(FT,26)})','E5533A','FFFFFF',14); w.row_dimensions[r].height=32; r+=2
+    for a,k in (('IBAN','iban'),('Hesap adı','alici'),('Yönetici','yonetici')):
+        w.cell(r,1,f'=IF({ayar(k)}="","","{a}: "&{ayar(k)})').font=Font(name=F,size=11); r+=1
+    r+=1; g='$G$3="Evet"'
+    for j,h in enumerate(['Daire','Bu ayın aidatı','Bu aydan kalan','Toplam borç'],1):
+        _blok(w,r,j,f'=IF({g},"{h}","")',kalin=True,hiza='center')
+    b0=r; r+=1
+    for i in range(nd):
+        a=5+i; _blok(w,r,1,f'=IF(AND({g},{AT}$A{a}<>""),{AT}$A{a}&" - "&{AT}$B{a},"")',hiza='left')
+        _blok(w,r,2,f'=IF(AND({g},{AT}$A{a}<>""),{al(FT,26)},"")',SY); _blok(w,r,3,f'=IF(AND({g},{AT}$A{a}<>""),{al(AT,a)},"")',TK); _blok(w,r,4,f'=IF(AND({g},{AT}$A{a}<>""),{AT}P{a},"")',TK,True); r+=1
+    for rr in range(b0,r):
+        for j in range(1,5): w.cell(rr,j).border=Border()
+    w.conditional_formatting.add(f'A{b0}:D{r-1}',FormulaRule(formula=[f'AND({g},$A{b0}<>"")'],border=Border(ince,ince,ince,ince)))
+    _sayfa(w,'portrait',f'A1:D{r}')
 
 def doldur(ay,W):
     random.seed(7); d=dt.date
@@ -261,4 +348,5 @@ def doldur(ay,W):
     yaz('bakim',[['Asansör yıllık muayene',d(2026,2,10),12,'Muayene kuruluşu','',''],['Yangın tüpü kontrolü',d(2025,12,1),12,'Güven Yangın','0500 000 02 01',''],['Su deposu temizliği',d(2026,8,14),6,'Temiz Depo','0500 000 02 02',''],['Ortak alan sigortası',d(2026,3,9),12,'Örnek Sigorta','','']])
 
 if __name__=='__main__':
-    kur('--ornek' in sys.argv).save(sys.argv[1])
+    nd=int(sys.argv[sys.argv.index('--daire')+1]) if '--daire' in sys.argv else 12
+    kur('--ornek' in sys.argv,nd).save(sys.argv[1])

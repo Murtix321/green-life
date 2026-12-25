@@ -1,6 +1,6 @@
 // Bilgisayardaki Excel ile bulut arasındaki köprü. Dosya değil, değişen satırlar gider gelir.
 import crypto from 'node:crypto';
-import { coz, uygula, farkIslem } from './cekirdek.js';
+import { coz, uygula, farkIslem, sayfaAdlari } from './cekirdek.js';
 
 /** y: { ayar(), ayarYaz(o), etkin() -> baytlar, kuyrugaEkle(islemler, ekAyar), belgeler:{liste,oku,yaz}, sifre(), uyar(m), degisti() } */
 export function kopru(y) {
@@ -22,6 +22,8 @@ export function kopru(y) {
     }
     const r = await json('', { rev: a.rev, ...(g ? { kimlik: g.kimlik, islemler: g.islemler } : {}), sifre: y.sifre(), sorunlar: coz(y.etkin()).sorunlar.slice(0, 50) });
     for (const x of r.reddedilen || []) y.uyar(`Bir satır bulutta da değişmiş, buluttaki hali korundu: ${x}`);
+    // Veri aynı ama Excel'in düzeni değişmişse (yeni çıktı sayfaları gibi) dosyanın kendisi de buluta gider.
+    if (!g && !r.bytes && r.duzen !== undefined && r.duzen !== sayfaAdlari(bay)) { const s = await json('', { rev: r.rev, dosya: b64(bay), sifre: y.sifre() }); y.ayarYaz({ ...y.ayar(), rev: s.rev }); }
     if (r.bytes) { const n = { ...y.ayar(), rev: r.rev }; delete n.giden; esle(bay, r.bytes, n); }
     await belgeler(r.belgeler || []);
     d.son = Date.now();

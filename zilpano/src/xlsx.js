@@ -110,3 +110,6 @@ export function yaz(bytes, degisiklik) {
   z['xl/workbook.xml'] = strToU8(w);
   return zipSync(z, { level: 6 });
 }
+
+/** Sayfa adlarının sıralı listesi; iki dosyanın düzeni aynı mı diye bakmak için. */
+export const sayfaAdlari = bytes => Object.keys(ac(bytes).yol).join('|');

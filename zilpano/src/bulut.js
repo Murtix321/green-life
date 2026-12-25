@@ -1,6 +1,6 @@
 // Zilpano bulut sunucusu (Cloudflare Workers + Durable Object). Apartman başına tek "Defter" nesnesi, kalıcı SQLite.
 import { DurableObject } from 'cloudflare:workers'; import crypto from 'node:crypto'; import { Buffer } from 'node:buffer';
-import { coz, uygula, hesapla, denetle, sakinGorunumu, fark, buyuk } from './cekirdek.js';
+import { coz, uygula, hesapla, denetle, sakinGorunumu, fark, farkIslem, sayfaAdlari, buyuk } from './cekirdek.js';
 
 const hata = (kod, m) => Object.assign(new Error(m), { kod });
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -85,7 +85,8 @@ export class Defter extends DurableObject {
     const g = await json(); if (g.sifre && !this.al('sifre')) this.koy('sifre', String(g.sifre));
     if (g.ilk && !this.bytes) { const b = new Uint8Array(Buffer.from(g.ilk, 'base64')); this.kaydet(b, 'kurulum', 'ilk yükleme'); }
     if (!this.bytes) throw hata(409, 'Bulutta dosya yok.');
-    const kapat = r => { this.koy('pcSon', Date.now()); this.koy('pcSorun', (g.sorunlar || []).slice(0, 50)); return ver({ ...r, rev: this.rev(), belgeler: this.belgeListe(), ...(g.ilk || g.rev !== this.rev() ? { bytes: Buffer.from(this.bytes).toString('base64') } : {}) }); };
+    const kapat = r => { this.koy('pcSon', Date.now()); this.koy('pcSorun', (g.sorunlar || []).slice(0, 50)); return ver({ ...r, rev: this.rev(), duzen: sayfaAdlari(this.bytes), belgeler: this.belgeListe(), ...(g.ilk || (!g.dosya && g.rev !== this.rev()) ? { bytes: Buffer.from(this.bytes).toString('base64') } : {}) }); };
+    if (g.dosya && g.rev === this.rev()) { const b = new Uint8Array(Buffer.from(g.dosya, 'base64')); if (b.length < 8e6 && !farkIslem(this.veri, coz(b)).islemler.length) this.kaydet(b, 'duzen', 'Excel düzeni güncellendi'); }
     if (!g.kimlik) return kapat({});
     const son = this.al('sonGelen'); if (son?.kimlik === g.kimlik) return kapat({ reddedilen: son.reddedilen });
     const l = [], red = []; for (const i of (g.islemler || []).slice(0, 20000)) { try { l.push(denetle(i)); } catch (e) { red.push(e.message); } }

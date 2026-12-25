@@ -26,7 +26,8 @@ var sema_default = {
       ["projeOnay", "\u0130\u015Fletme projesi onay tarihi", "tarih", "", "Kat malikleri kurulunun onay tarihi."],
       ["sakinGider", "Sakinler giderleri g\xF6rs\xFCn", "secim", "Evet", "Evet / Hay\u0131r", ["Evet", "Hay\u0131r"]],
       ["sakinCizelge", "Sakinler aidat \xE7izelgesini g\xF6rs\xFCn", "secim", "Hay\u0131r", "Hay\u0131r: yaln\u0131z ka\xE7 dairenin \xF6dedi\u011Fi. Maskeli: A*** Y***. A\xE7\u0131k: ad ve daire.", ["Hay\u0131r", "Maskeli", "A\xE7\u0131k"]],
-      ["aidatYontemi", "Aidat nas\u0131l belirleniyor", "secim", "Faturalara g\xF6re", "Faturalara g\xF6re: ay\u0131n giderleri dairelere b\xF6l\xFCn\xFCr. Sabit tutar: Daireler sayfas\u0131ndaki ayl\u0131k aidat.", ["Faturalara g\xF6re", "Sabit tutar"]]
+      ["aidatYontemi", "Aidat nas\u0131l belirleniyor", "secim", "Faturalara g\xF6re", "Faturalara g\xF6re: ay\u0131n giderleri dairelere b\xF6l\xFCn\xFCr. Sabit tutar: Daireler sayfas\u0131ndaki ayl\u0131k aidat.", ["Faturalara g\xF6re", "Sabit tutar"]],
+      ["aidatHaric", "Aidata kat\u0131lmayan gider kalemleri", "metin", "Y\u0131ll\u0131k \xD6deme, Demirba\u015F, \xC7at\u0131", "Virg\xFClle ay\u0131r\u0131n. Bu kalemler ayl\u0131k aidat hesab\u0131na girmez, kasadan d\xFC\u015Fer."]
     ]
   },
   sayfalar: {
@@ -59,7 +60,7 @@ var sema_default = {
     ] },
     giderler: { sayfa: "Giderler", ipucu: "Veresiye ald\u0131ysan\u0131z \xD6deme Yolu'na Veresiye yaz\u0131n. \xD6deyince Nakit/Banka yap\u0131p \xD6deme Tarihi'ni girin.", kolonlar: [
       ["tarih", "Tarih", "tarih", 13, 1],
-      ["kategori", "Kategori", "secim", 20, 1, ["Bah\xE7e Suyu", "Asans\xF6r Bak\u0131m", "Asans\xF6r Elektrik", "Asans\xF6r Telefon", "Bina Ayd\u0131nlatma", "Temizlik", "Masraf", "Elektrik", "Su", "Do\u011Falgaz / Yak\u0131t", "Asans\xF6r", "Bak\u0131m Onar\u0131m", "Personel", "Sigorta", "Bah\xE7e", "K\u0131rtasiye / Banka", "Demirba\u015F", "Di\u011Fer"]],
+      ["kategori", "Kategori", "secim", 20, 1, ["Bah\xE7e Suyu", "Asans\xF6r Bak\u0131m", "Asans\xF6r Elektrik", "Asans\xF6r Telefon", "Bina Ayd\u0131nlatma", "Temizlik", "Masraf", "Y\u0131ll\u0131k \xD6deme", "Elektrik", "Su", "Do\u011Falgaz / Yak\u0131t", "Asans\xF6r", "Bak\u0131m Onar\u0131m", "Personel", "Sigorta", "Bah\xE7e", "K\u0131rtasiye / Banka", "Demirba\u015F", "Di\u011Fer"]],
       ["firma", "Firma / Ki\u015Fi", "metin", 24],
       ["tutar", "Tutar", "para", 14, 1],
       ["yol", "\xD6deme Yolu", "secim", 13, 1, ["Nakit", "Banka", "Veresiye"]],
@@ -1283,6 +1284,7 @@ function yaz(bytes, degisiklik) {
   z["xl/workbook.xml"] = strToU8(w);
   return zipSync(z, { level: 6 });
 }
+var sayfaAdlari = (bytes) => Object.keys(ac(bytes).yol).join("|");
 
 // src/cekirdek.js
 var GEC = "Gecikme Tazminat\u0131";
@@ -1685,6 +1687,43 @@ function fark(eski, yeni) {
   if (JSON.stringify(eski.ayar) !== JSON.stringify(yeni.ayar)) c.push({ sayfa: "Ayarlar", degisen: 1, yeni: 0, silinen: 0 });
   return c;
 }
+function farkIslem(a, b) {
+  const l = [], bozukSayfa = (v) => new Set(v.sorunlar.filter((s) => s.satir === null || s.satir === sema_default.baslikSatiri).map((s) => s.sayfa)), A = bozukSayfa(a), B = bozukSayfa(b);
+  let silinen = 0, toplam = 0;
+  for (const [k, s] of Object.entries(sema_default.sayfalar)) {
+    if (A.has(s.sayfa) || B.has(s.sayfa)) continue;
+    const say = /* @__PURE__ */ new Map();
+    for (const r of b[k]) {
+      const o = satirOzeti(k, r);
+      (say.get(o) || say.set(o, []).get(o)).push(r);
+    }
+    const giden = [], ver2 = (r) => Object.fromEntries(s.kolonlar.map(([a2]) => [a2, r[a2] === "" ? null : r[a2] ?? null]));
+    for (const r of a[k]) {
+      const o = satirOzeti(k, r), y = say.get(o);
+      if (y?.length) y.shift();
+      else giden.push([r, o]);
+    }
+    const gelen = new Set([...say.values()].flat());
+    toplam += a[k].length;
+    for (const [r, o] of giden) {
+      const e = [...gelen].find((x2) => x2.satir === r.satir);
+      if (e) {
+        gelen.delete(e);
+        l.push({ tip: "duzenle", sayfa: k, satir: r.satir, ozet: o, veri: ver2(e) });
+      } else {
+        silinen++;
+        l.push({ tip: "sil", sayfa: k, satir: r.satir, ozet: o });
+      }
+    }
+    for (const r of [...gelen].sort((x2, y) => x2.satir - y.satir)) l.push({ tip: "ekle", sayfa: k, veri: ver2(r) });
+  }
+  if (!A.has("Ayarlar") && !B.has("Ayarlar")) {
+    const d = {};
+    for (const [k] of sema_default.ayarlar.alanlar) if (a.ayar[k] !== b.ayar[k]) d[k] = b.ayar[k] === "" ? null : b.ayar[k];
+    if (Object.keys(d).length) l.unshift({ tip: "ayar", veri: d });
+  }
+  return { islemler: l, supheli: silinen >= 8 && silinen > toplam * 0.3 ? silinen : 0 };
+}
 
 // src/bulut.js
 var hata = (kod, m) => Object.assign(new Error(m), { kod });
@@ -1930,8 +1969,12 @@ var Defter = class extends DurableObject {
     const kapat = (r) => {
       this.koy("pcSon", Date.now());
       this.koy("pcSorun", (g.sorunlar || []).slice(0, 50));
-      return ver({ ...r, rev: this.rev(), belgeler: this.belgeListe(), ...g.ilk || g.rev !== this.rev() ? { bytes: Buffer.from(this.bytes).toString("base64") } : {} });
+      return ver({ ...r, rev: this.rev(), duzen: sayfaAdlari(this.bytes), belgeler: this.belgeListe(), ...g.ilk || !g.dosya && g.rev !== this.rev() ? { bytes: Buffer.from(this.bytes).toString("base64") } : {} });
     };
+    if (g.dosya && g.rev === this.rev()) {
+      const b = new Uint8Array(Buffer.from(g.dosya, "base64"));
+      if (b.length < 8e6 && !farkIslem(this.veri, coz(b)).islemler.length) this.kaydet(b, "duzen", "Excel d\xFCzeni g\xFCncellendi");
+    }
     if (!g.kimlik) return kapat({});
     const son = this.al("sonGelen");
     if (son?.kimlik === g.kimlik) return kapat({ reddedilen: son.reddedilen });

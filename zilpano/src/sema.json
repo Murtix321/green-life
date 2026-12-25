@@ -18,7 +18,8 @@
    ["projeOnay","İşletme projesi onay tarihi","tarih","","Kat malikleri kurulunun onay tarihi."],
    ["sakinGider","Sakinler giderleri görsün","secim","Evet","Evet / Hayır",["Evet","Hayır"]],
    ["sakinCizelge","Sakinler aidat çizelgesini görsün","secim","Hayır","Hayır: yalnız kaç dairenin ödediği. Maskeli: A*** Y***. Açık: ad ve daire.",["Hayır","Maskeli","Açık"]],
-   ["aidatYontemi","Aidat nasıl belirleniyor","secim","Faturalara göre","Faturalara göre: ayın giderleri dairelere bölünür. Sabit tutar: Daireler sayfasındaki aylık aidat.",["Faturalara göre","Sabit tutar"]]
+   ["aidatYontemi","Aidat nasıl belirleniyor","secim","Faturalara göre","Faturalara göre: ayın giderleri dairelere bölünür. Sabit tutar: Daireler sayfasındaki aylık aidat.",["Faturalara göre","Sabit tutar"]],
+   ["aidatHaric","Aidata katılmayan gider kalemleri","metin","Yıllık Ödeme, Demirbaş, Çatı","Virgülle ayırın. Bu kalemler aylık aidat hesabına girmez, kasadan düşer."]
   ]
  },
  "sayfalar": {
@@ -29,7 +30,7 @@
   "tahsilat": {"sayfa":"Tahsilat","ipucu":"Gelen her ödeme bir satır. Kısmi ödeme de yazılabilir; en eski borçtan düşülür. Mahsup kasayı etkilemez.","kolonlar":[
     ["tarih","Tarih","tarih",13,1],["daire","Daire","metin",10,1],["tutar","Tutar","para",14,1],["yol","Ödeme Yolu","secim",13,1,["Nakit","Banka","Mahsup"]],["makbuz","Makbuz No","metin",14],["aciklama","Açıklama","metin",44]]},
   "giderler": {"sayfa":"Giderler","ipucu":"Veresiye aldıysanız Ödeme Yolu'na Veresiye yazın. Ödeyince Nakit/Banka yapıp Ödeme Tarihi'ni girin.","kolonlar":[
-    ["tarih","Tarih","tarih",13,1],["kategori","Kategori","secim",20,1,["Bahçe Suyu","Asansör Bakım","Asansör Elektrik","Asansör Telefon","Bina Aydınlatma","Temizlik","Masraf","Elektrik","Su","Doğalgaz / Yakıt","Asansör","Bakım Onarım","Personel","Sigorta","Bahçe","Kırtasiye / Banka","Demirbaş","Diğer"]],["firma","Firma / Kişi","metin",24],["tutar","Tutar","para",14,1],["yol","Ödeme Yolu","secim",13,1,["Nakit","Banka","Veresiye"]],["vade","Vade","tarih",13],["odeme","Ödeme Tarihi","tarih",14],["belge","Belge","metin",22],["aciklama","Açıklama","metin",40]]},
+    ["tarih","Tarih","tarih",13,1],["kategori","Kategori","secim",20,1,["Bahçe Suyu","Asansör Bakım","Asansör Elektrik","Asansör Telefon","Bina Aydınlatma","Temizlik","Masraf","Yıllık Ödeme","Elektrik","Su","Doğalgaz / Yakıt","Asansör","Bakım Onarım","Personel","Sigorta","Bahçe","Kırtasiye / Banka","Demirbaş","Diğer"]],["firma","Firma / Kişi","metin",24],["tutar","Tutar","para",14,1],["yol","Ödeme Yolu","secim",13,1,["Nakit","Banka","Veresiye"]],["vade","Vade","tarih",13],["odeme","Ödeme Tarihi","tarih",14],["belge","Belge","metin",22],["aciklama","Açıklama","metin",40]]},
   "gelirler": {"sayfa":"Gelirler","ipucu":"Aidat dışındaki gelirler: kira, faiz, bağış gibi.","kolonlar":[
     ["tarih","Tarih","tarih",13,1],["kaynak","Kaynak","metin",28,1],["tutar","Tutar","para",14,1],["yol","Hesap","secim",13,1,["Nakit","Banka"]],["aciklama","Açıklama","metin",44]]},
   "transfer": {"sayfa":"Transfer","ipucu":"Kasadaki parayı bankaya yatırdığınızda veya bankadan çektiğinizde yazın. Gelir ya da gider sayılmaz.","kolonlar":[
