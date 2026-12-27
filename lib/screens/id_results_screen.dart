@@ -108,7 +108,7 @@ class IdResultsScreen extends StatelessWidget {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  _Fact(Icons.water_drop_outlined, '${care.waterEveryDays} günde', 'su'),
+                                  _Fact(Icons.water_drop_outlined, '${care.waterDays} günde', 'su'),
                                   const SizedBox(width: 10),
                                   _Fact(Icons.thermostat_rounded, care.temperature, 'sıcaklık'),
                                   const SizedBox(width: 10),

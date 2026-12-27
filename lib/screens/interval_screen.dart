@@ -40,7 +40,7 @@ class _IntervalScreenState extends State<IntervalScreen> {
       _start = math.max(1, p.waterEveryDays - 5);
     }
     final days = _days!;
-    final rec = CareDb.match(p.scientific)?.waterEveryDays ?? p.waterEveryDays;
+    final rec = CareDb.match(p.scientific)?.waterDays ?? p.waterEveryDays;
     final presets = [(math.max(1, rec - 3), 'Sık'), (rec, 'Önerilen'), (rec + 4, 'Seyrek')];
 
     return Scaffold(
