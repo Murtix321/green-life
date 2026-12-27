@@ -24,10 +24,16 @@ class _LightScreenState extends State<LightScreen> {
   double? _lux;
   double? _held;
   bool _failed = false;
+  bool _silent = false;
+  Timer? _wait;
 
   @override
   void initState() {
     super.initState();
+    // Bazı telefonlar ışık değişene kadar değer göndermez.
+    _wait = Timer(const Duration(seconds: 4), () {
+      if (mounted && _lux == null) setState(() => _silent = true);
+    });
     _sub = LightMeter.lux().listen(
       (v) {
         if (mounted) setState(() => _lux = v);
@@ -40,6 +46,7 @@ class _LightScreenState extends State<LightScreen> {
 
   @override
   void dispose() {
+    _wait?.cancel();
     _sub?.cancel();
     super.dispose();
   }
@@ -95,6 +102,8 @@ class _LightScreenState extends State<LightScreen> {
                   const Text('Bu telefonda ışık sensörü okunamadı.', key: ValueKey('light-failed'), textAlign: TextAlign.center)
                 else ...[
                   Text(lux == null ? 'Ölçülüyor…' : '${lux.round()} lüks', style: GL.title.copyWith(fontSize: 38)),
+                  if (lux == null && _silent)
+                    const Text('Sensörden henüz değer gelmedi. Telefonu ışığa doğru biraz hareket ettir.', textAlign: TextAlign.center),
                   Text(level == null ? '' : '${level.text} (yaklaşık)', style: GL.note.copyWith(color: GL.greenDark)),
                 ],
               ],

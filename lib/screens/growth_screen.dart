@@ -266,7 +266,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                   Expanded(
                     child: InkButton(
                       key: const ValueKey('add-photo'),
-                      label: 'Fotoğraf ekle',
+                      label: 'Fotoğraf',
                       icon: Icons.photo_camera_rounded,
                       onTap: () => _addPhoto(p),
                     ),

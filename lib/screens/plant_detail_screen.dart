@@ -237,7 +237,9 @@ class PlantDetailScreen extends StatelessWidget {
                                   Text(
                                     p.growth.isEmpty
                                         ? 'Fotoğraf ekleyerek büyümesini gün gün izle'
-                                        : '${p.growth.length} kayıt · şu an ${p.currentHeight.toStringAsFixed(0)} cm',
+                                        : p.currentHeight > 0
+                                            ? '${p.growth.length} kayıt · şu an ${p.currentHeight.toStringAsFixed(0)} cm'
+                                            : '${p.growth.length} kayıt · boy henüz girilmedi',
                                     style: const TextStyle(fontSize: 12, color: GL.muted),
                                   ),
                                 ],
