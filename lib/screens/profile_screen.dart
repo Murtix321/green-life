@@ -19,7 +19,7 @@ class ProfileScreen extends StatelessWidget {
     'Barış çiçeği, kurdele çiçeği, paşa kılıcı — zebedeugalinha, iNaturalist (CC BY)',
     'Paşa kılıcı (orta boy) — Mokkie, Wikimedia Commons (kamu malı)',
     'Orkide — Nielbert Raner, iNaturalist (CC BY)',
-    'Yazı tipleri: Fraunces, Caveat, Nunito Sans (SIL OFL)',
+    'Yazı tipi: Urbanist (SIL OFL)',
     'Bitki tanıma: Pl@ntNet · Bitki verisi: iNaturalist, Vikipedi · Hava: Open-Meteo · Harita: © OpenStreetMap katkıcıları',
   ];
 
