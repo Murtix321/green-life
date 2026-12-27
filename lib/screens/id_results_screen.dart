@@ -101,23 +101,6 @@ class IdResultsScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _PhotoRow(obs: obs),
-                          const SizedBox(height: 14),
-                          if (care != null) ...[
-                            IntrinsicHeight(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _Fact(Icons.water_drop_outlined, '${care.waterDays} günde', 'su'),
-                                  const SizedBox(width: 10),
-                                  _Fact(Icons.thermostat_rounded, care.temperature, 'sıcaklık'),
-                                  const SizedBox(width: 10),
-                                  _Fact(Icons.wb_sunny_outlined, care.light, 'ışık'),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
                     Rise(child: _BestCard(obs: obs, c: best)),
                     if (best.confidence != Confidence.high) ...[
                       const SizedBox(height: 10),
@@ -145,6 +128,23 @@ class IdResultsScreen extends StatelessWidget {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 14),
+                          if (care != null) ...[
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _Fact(Icons.water_drop_outlined, '${care.waterDays} günde', 'su'),
+                                  const SizedBox(width: 10),
+                                  _Fact(Icons.thermostat_rounded, care.temperature, 'sıcaklık'),
+                                  const SizedBox(width: 10),
+                                  _Fact(Icons.wb_sunny_outlined, care.light, 'ışık'),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          _PhotoRow(obs: obs),
                     if (others.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       const Text('Diğer olasılıklar', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
@@ -254,7 +254,7 @@ class _Hero extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 290,
+      height: 250,
       child: Stack(
         children: [
           const Positioned(left: -80, top: 20, child: Rosette(size: 180, turns: .08)),
@@ -262,11 +262,11 @@ class _Hero extends StatelessWidget {
           Center(
             child: SizedBox(
               width: 244,
-              height: 270,
+              height: 236,
               child: Stack(
                 children: [
                   if (obs.photos.isNotEmpty)
-                    Center(child: photoOrAsset(obs.photos.first.path, width: 210, height: 240, radius: 28)),
+                    Center(child: photoOrAsset(obs.photos.first.path, width: 200, height: 208, radius: 28)),
                   corner(Alignment.topLeft),
                   corner(Alignment.topRight),
                   corner(Alignment.bottomLeft),

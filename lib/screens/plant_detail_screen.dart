@@ -86,10 +86,12 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                   children: [
                     SizedBox(width: 96, child: _Rail(plants: store.plants, selected: p.id, onPick: (id) => setState(() => _id = id))),
                     Expanded(
-                      child: ListView(
+                      child: SingleChildScrollView(
                         key: ValueKey('detail-${p.id}'),
                         padding: EdgeInsets.fromLTRB(18, 0, 16, 24 + MediaQuery.paddingOf(context).bottom),
-                        children: [
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                           SizedBox(
                             height: 270,
                             child: FloatY(child: Hero(tag: 'plant-${p.id}', child: PlantVisual(p, preferPhoto: false))),
@@ -192,7 +194,8 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                           Text('Nem ${p.humidity} sever.', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 10),
                           PlantAboutCard(scientific: p.scientific),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],

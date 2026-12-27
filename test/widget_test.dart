@@ -449,6 +449,8 @@ void main() {
       expect(find.byKey(const ValueKey('log-water')), findsOneWidget);
       expect(find.text('Bugün sula'), findsOneWidget);
 
+      await t.ensureVisible(find.byKey(const ValueKey('log-water')));
+      await _go(t, 500);
       await t.tap(find.byKey(const ValueKey('log-water')));
       await _go(t, 800);
       expect(store.byId('ornek-baris')!.wateredToday, isTrue);
