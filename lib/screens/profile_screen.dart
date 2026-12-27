@@ -5,7 +5,7 @@ import '../services/plant_id.dart';
 import '../services/store.dart';
 import '../services/weather.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/paper.dart';
 import 'observations_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -19,7 +19,7 @@ class ProfileScreen extends StatelessWidget {
     'Barış çiçeği, kurdele çiçeği, paşa kılıcı — zebedeugalinha, iNaturalist (CC BY)',
     'Paşa kılıcı (orta boy) — Mokkie, Wikimedia Commons (kamu malı)',
     'Orkide — Nielbert Raner, iNaturalist (CC BY)',
-    'Arka plan yaprakları — Jacqui Geux, Wesley Webb, iNaturalist (CC BY)',
+    'Yazı tipleri: Fraunces, Caveat, Nunito Sans (SIL OFL)',
     'Bitki tanıma: Pl@ntNet · Bitki verisi: iNaturalist, Vikipedi · Hava: Open-Meteo · Harita: © OpenStreetMap katkıcıları',
   ];
 
@@ -30,11 +30,11 @@ class ProfileScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          const Text('Profil', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -.5)),
+          const Text('Profil', style: TextStyle(fontSize: 28, fontFamily: GL.serif, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
-          Glass(
+          PaperCard(
             child: Row(
               children: [
                 CircleAvatar(
@@ -65,7 +65,7 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Glass(
+          PaperCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
@@ -75,6 +75,14 @@ class ProfileScreen extends StatelessWidget {
                   secondary: const Icon(Icons.alarm_rounded, color: GL.greenDark),
                   title: const Text('Sulama alarmları', style: TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: const Text('Sulama günü gelince bildirim gönder'),
+                ),
+                SwitchListTile(
+                  key: const ValueKey('season-switch'),
+                  value: store.seasonal,
+                  onChanged: store.setSeasonal,
+                  secondary: const Icon(Icons.ac_unit_rounded, color: GL.greenDark),
+                  title: const Text('Mevsime göre sulama', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Kışın seyrek, yazın sık hatırlatır'),
                 ),
                 ListTile(
                   leading: const Icon(Icons.schedule_rounded, color: GL.greenDark),
@@ -98,7 +106,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Glass(
+          PaperCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
@@ -121,7 +129,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Glass(
+          PaperCard(
             child: Row(
               children: [
                 Icon(PlantIdService.hasPlantNet ? Icons.check_circle_rounded : Icons.info_outline_rounded, color: GL.greenDark),
@@ -138,7 +146,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Glass(
+          PaperCard(
             child: Theme(
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
@@ -159,11 +167,12 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Glass(
+          PaperCard(
             key: const ValueKey('sign-out'),
-            radius: 18,
-            padding: EdgeInsets.zero,
+                        padding: EdgeInsets.zero,
             onTap: () async {
+              // Profil ayrı sayfa: önce deftere dön, sonra çıkış yap.
+              Navigator.of(context).popUntil((r) => r.isFirst);
               await store.signOut();
               AuthService.signOut();
             },
@@ -183,7 +192,7 @@ Future<void> _pickCity(BuildContext context, AppStore store) async {
   final name = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: GL.paper,
       title: const Text('Hangi şehirdesin?'),
       content: TextField(
         controller: ctrl,
@@ -220,7 +229,7 @@ class _Stat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Glass(
+    return PaperCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

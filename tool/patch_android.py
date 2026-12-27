@@ -149,7 +149,59 @@ def copy_icons():
     print("uygulama simgesi kopyalandı")
 
 
+MAIN_ACTIVITY = """package com.greenlife.green_life
+
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        val manager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "green_life/light")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                private var listener: SensorEventListener? = null
+
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    val sensor = manager.getDefaultSensor(Sensor.TYPE_LIGHT)
+                    if (sensor == null) {
+                        events.error("no-sensor", "Işık sensörü yok", null)
+                        return
+                    }
+                    listener = object : SensorEventListener {
+                        override fun onSensorChanged(e: SensorEvent) = events.success(e.values[0].toDouble())
+                        override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+                    }
+                    manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    listener?.let { manager.unregisterListener(it) }
+                    listener = null
+                }
+            })
+    }
+}
+"""
+
+
+def write_activity():
+    """Işık ölçer için sensör kanalı (ek paket gerekmez)."""
+    p = root / "src/main/kotlin/com/greenlife/green_life/MainActivity.kt"
+    if not p.exists():
+        sys.exit("MainActivity.kt bulunamadı")
+    p.write_text(MAIN_ACTIVITY)
+    print("MainActivity yazıldı")
+
+
 patch_gradle()
+write_activity()
 patch_manifest()
 write_proguard()
 copy_icons()

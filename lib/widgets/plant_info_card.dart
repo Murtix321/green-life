@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/plant_info.dart';
 import '../theme.dart';
-import 'glass.dart';
+import 'paper.dart';
 import 'plant_visual.dart';
 
 /// Bitki detayındaki "Hakkında" kartı: Vikipedi özeti (+ bitkinin iNaturalist fotoğrafı).
@@ -34,7 +34,7 @@ class _PlantAboutCardState extends State<PlantAboutCard> {
         if (snap.connectionState == ConnectionState.done && (info == null || info.summary == null)) {
           return const SizedBox.shrink();
         }
-        return Glass(
+        return PaperCard(
           padding: const EdgeInsets.all(14),
           child: AnimatedSize(
             duration: const Duration(milliseconds: 350),

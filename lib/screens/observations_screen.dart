@@ -5,7 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../models/observation.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/paper.dart';
 import '../widgets/plant_visual.dart';
 import 'id_results_screen.dart';
 import 'scan_screen.dart';
@@ -26,7 +26,7 @@ class _ObservationsScreenState extends State<ObservationsScreen> {
     final store = StoreScope.of(context);
     final list = store.observations;
     return Scaffold(
-      body: LeafBackground(
+      body: PaperBackground(
         child: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,9 +35,9 @@ class _ObservationsScreenState extends State<ObservationsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Row(
                   children: [
-                    GlassIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
+                    InkIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
                     const Spacer(),
-                    GlassIconButton(
+                    InkIconButton(
                       icon: Icons.center_focus_strong_rounded,
                       tooltip: 'Yeni tanıma',
                       onTap: () => Navigator.of(context).pushReplacement(glRoute(const ScanScreen())),
@@ -56,7 +56,7 @@ class _ObservationsScreenState extends State<ObservationsScreen> {
                       style: const TextStyle(fontSize: 13, color: GL.muted),
                     ),
                     const SizedBox(height: 12),
-                    GlassSegmented(labels: const ['Liste', 'Harita'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
+                    TabStrip(labels: const ['Liste', 'Harita'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
                   ],
                 ),
               ),
@@ -96,7 +96,7 @@ class _Empty extends StatelessWidget {
             const Text('Parkta, bahçede ya da evde gördüğün bir bitkinin fotoğrafını çek; adını, benzerlerini ve bakımını göster.',
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: GL.muted, height: 1.45)),
             const SizedBox(height: 18),
-            GreenButton(
+            InkButton(
               label: 'İlk tanımayı yap',
               icon: Icons.center_focus_strong_rounded,
               onTap: () => Navigator.of(context).pushReplacement(glRoute(const ScanScreen())),
@@ -121,7 +121,7 @@ class _List extends StatelessWidget {
         final b = o.best;
         return Rise(
           delay: (i * 50).clamp(0, 400),
-          child: Glass(
+          child: PaperCard(
             key: ValueKey('obs-${o.id}'),
             padding: const EdgeInsets.all(10),
             onTap: () => Navigator.of(context).push(glRoute(IdResultsScreen(observationId: o.id))),
@@ -182,7 +182,7 @@ class _Map extends StatelessWidget {
     final center = placed.isEmpty ? LatLng(store.cityLat, store.cityLon) : LatLng(placed.first.lat!, placed.first.lon!);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      child: Glass(
+      child: PaperCard(
         radius: 28,
         padding: EdgeInsets.zero,
         child: ClipRRect(
@@ -237,7 +237,7 @@ class _Map extends StatelessWidget {
                   left: 12,
                   right: 12,
                   top: 12,
-                  child: Glass(
+                  child: PaperCard(
                     padding: EdgeInsets.all(12),
                     child: Text(
                       'Konumlu tanıma yok. Profil > "Tanımalarda konum kaydet" açıkken yaptığın tanımalar burada görünür.',

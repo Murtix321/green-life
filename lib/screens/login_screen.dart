@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/auth.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/paper.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -31,7 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _showError(String msg) {
     showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => GlassSheet(
+      builder: (ctx) => PaperSheet(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
           child: Column(
@@ -39,11 +39,11 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SheetHandle(),
-              const Text('Google girişi olmadı', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              const Text('Google girişi olmadı', style: GL.heading),
               const SizedBox(height: 8),
               Text(msg, style: const TextStyle(fontSize: 14, height: 1.5, color: GL.muted)),
               const SizedBox(height: 16),
-              GreenButton(
+              InkButton(
                 label: 'E-posta ile devam et',
                 onTap: () {
                   Navigator.pop(ctx);
@@ -71,7 +71,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final h = MediaQuery.sizeOf(context).height;
     return Scaffold(
-      body: LeafBackground(
+      body: PaperBackground(
+        color: GL.kraft,
         child: SafeArea(
           child: Column(
             children: [
@@ -89,9 +90,8 @@ class _LoginScreenState extends State<LoginScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                 child: Rise(
-                  child: Glass(
-                    radius: 30,
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+                  child: PaperCard(
+                                        padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -104,22 +104,15 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        RichText(
-                          text: const TextSpan(
-                            style: TextStyle(fontFamily: GL.font, fontSize: 27, height: 1.15, color: GL.ink, letterSpacing: -.4),
-                            children: [
-                              TextSpan(text: 'Bitkilerin seni\n', style: TextStyle(fontWeight: FontWeight.w500)),
-                              TextSpan(text: 'çok sevecek.', style: TextStyle(fontWeight: FontWeight.w800)),
-                            ],
-                          ),
-                        ),
+                        const Text('Bitki defterini aç', style: GL.title),
+                        const Text('bitkilerin seni çok sevecek.', style: GL.note),
                         const SizedBox(height: 8),
                         const Text(
                           'Sulama gününü hatırlatır, bakımı öğretir, büyümesini kaydeder.',
                           style: TextStyle(fontSize: 13, height: 1.5, color: GL.muted),
                         ),
                         const SizedBox(height: 16),
-                        GreenButton(
+                        InkButton(
                           key: const ValueKey('google-login'),
                           label: 'Google ile devam et',
                           busy: _busy,
@@ -134,10 +127,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Glass(
+                        PaperCard(
                           key: const ValueKey('email-login'),
-                          radius: 18,
-                          padding: EdgeInsets.zero,
+                                                    padding: EdgeInsets.zero,
                           onTap: _busy ? () {} : _email,
                           child: const SizedBox(
                             height: 48,
@@ -197,7 +189,7 @@ class _EmailSheetState extends State<_EmailSheet> {
   InputDecoration _dec(String label) => InputDecoration(
         labelText: label,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: GL.paperDeep,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       );
 
@@ -205,7 +197,7 @@ class _EmailSheetState extends State<_EmailSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: GlassSheet(
+      child: PaperSheet(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
           child: Column(
@@ -213,7 +205,7 @@ class _EmailSheetState extends State<_EmailSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SheetHandle(),
-              const Text('E-posta ile giriş', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const Text('E-posta ile giriş', style: GL.heading),
               const SizedBox(height: 4),
               const Text('Hesabın şimdilik bu telefonda saklanır.', style: TextStyle(color: GL.muted, fontSize: 13)),
               const SizedBox(height: 16),
@@ -237,7 +229,7 @@ class _EmailSheetState extends State<_EmailSheet> {
                 Text(_error!, style: const TextStyle(color: GL.danger, fontSize: 13)),
               ],
               const SizedBox(height: 16),
-              GreenButton(key: const ValueKey('email-continue'), label: 'Devam et', onTap: _submit),
+              InkButton(key: const ValueKey('email-continue'), label: 'Devam et', onTap: _submit),
             ],
           ),
         ),

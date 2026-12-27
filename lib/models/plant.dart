@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'care.dart';
+
 /// Eski sürümden kalan tür bilgisi (kayıtlarla uyum için tutuluyor).
 enum PlantKind { monstera, snake, leafy }
 
@@ -44,6 +46,12 @@ class Plant {
   /// Kullanıcının kendi çektiği fotoğraf (tarama sırasında), varsa.
   String? photo;
   List<GrowthEntry> growth;
+  DateTime? lastMisted;
+  DateTime? lastFertilized;
+  DateTime? lastRepotted;
+
+  /// Teşhis sonrası sulamaya ara: bu günden önce sulama istenmez.
+  DateTime? snoozeUntil;
 
   Plant({
     required this.id,
@@ -61,11 +69,20 @@ class Plant {
     this.image,
     this.photo,
     List<GrowthEntry>? growth,
+    this.lastMisted,
+    this.lastFertilized,
+    this.lastRepotted,
+    this.snoozeUntil,
   }) : growth = growth ?? [];
+
+  /// Mevsime göre ayarlanmış sulama aralığı.
+  int get interval => Season.waterDays(waterEveryDays);
 
   DateTime get nextWater {
     final l = dateOnly(lastWatered);
-    return DateTime(l.year, l.month, l.day + waterEveryDays);
+    final n = DateTime(l.year, l.month, l.day + interval);
+    final s = snoozeUntil;
+    return s != null && s.isAfter(n) ? dateOnly(s) : n;
   }
 
   /// Negatif: gecikmiş gün sayısı.
@@ -123,6 +140,10 @@ class Plant {
         'image': image,
         'photo': photo,
         'growth': growth.map((g) => g.toJson()).toList(),
+        'misted': lastMisted?.toIso8601String(),
+        'fertilized': lastFertilized?.toIso8601String(),
+        'repotted': lastRepotted?.toIso8601String(),
+        'snooze': snoozeUntil?.toIso8601String(),
       };
 
   factory Plant.fromJson(Map<String, dynamic> j) => Plant(
@@ -143,5 +164,9 @@ class Plant {
         growth: ((j['growth'] ?? []) as List)
             .map((e) => GrowthEntry.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
+        lastMisted: DateTime.tryParse((j['misted'] ?? '') as String),
+        lastFertilized: DateTime.tryParse((j['fertilized'] ?? '') as String),
+        lastRepotted: DateTime.tryParse((j['repotted'] ?? '') as String),
+        snoozeUntil: DateTime.tryParse((j['snooze'] ?? '') as String),
       );
 }

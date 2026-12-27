@@ -83,71 +83,81 @@ void main() {
     await shot(t, '03-eposta');
     await t.tap(find.byKey(const ValueKey('email-continue')));
     await wait(t, 4000);
-    await shot(t, '04-ana-sayfa');
-
-    // Bitki detayı
-    await t.tap(find.text('Keman Yapraklı İncir').first);
-    await wait(t, 2500);
-    await shot(t, '05-detay');
-    await t.tap(find.byKey(const ValueKey('log-water')));
-    await wait(t, 1200);
-    await shot(t, '06-detay-sulandi');
-    await t.binding.handlePopRoute();
+    await shot(t, '04-defter');
+    await t.drag(find.text('Bitki defterim'), const Offset(0, -500));
     await wait(t, 1500);
+    await shot(t, '05-defter-alt');
 
-    // Paşa kılıcının büyüme günlüğü (gerçek fotoğraflar)
-    await t.tap(find.text('Paşa Kılıcı').first);
+    // Tüm bitkiler → detay → büyüme günlüğü
+    await t.tap(find.byKey(const ValueKey('home-plants')));
     await wait(t, 2000);
+    await shot(t, '06-bitkilerim');
+    await t.tap(find.text('Paşa Kılıcı').first);
+    await wait(t, 2500);
+    await shot(t, '07-detay');
     await t.ensureVisible(find.byKey(const ValueKey('open-growth')));
     await wait(t, 600);
     await t.tap(find.byKey(const ValueKey('open-growth')));
     await wait(t, 2500);
-    await shot(t, '07-buyume-gun240');
-    await t.tap(find.text('Gün 1').first);
-    await wait(t, 1800);
-    await shot(t, '08-buyume-gun1');
+    await shot(t, '08-buyume');
     await t.binding.handlePopRoute();
     await wait(t, 1200);
     await t.binding.handlePopRoute();
-    await wait(t, 1500);
-
-    // Bakım
-    await t.tap(find.text('Bakım').last);
-    await wait(t, 2000);
-    await shot(t, '09-bakim');
-    await t.tap(find.byKey(const ValueKey('check-ornek-baris')));
-    await wait(t, 1000);
-    await shot(t, '10-bakim-tik');
-    await t.tap(find.text('Yaklaşan'));
     await wait(t, 1200);
-    await shot(t, '11-bakim-yaklasan');
 
-    // Bitkilerim + internetten arama (iNaturalist)
-    await t.tap(find.text('Bitkilerim').last);
-    await wait(t, 2000);
-    await shot(t, '12-bitkilerim');
+    // İnternetten arama (iNaturalist)
     await t.tap(find.byKey(const ValueKey('plants-add')));
     await wait(t, 1200);
     await t.enterText(find.byKey(const ValueKey('add-search')), 'lavanta');
     await wait(t, 7000);
-    await shot(t, '13-arama-lavanta');
+    await shot(t, '09-arama-lavanta');
     FocusManager.instance.primaryFocus?.unfocus();
     await wait(t, 600);
     await t.binding.handlePopRoute();
     await wait(t, 1500);
+    await t.binding.handlePopRoute();
+    await wait(t, 1500);
+
+    // Takvim + damgalar
+    await t.tap(find.text('Takvim'));
+    await wait(t, 2000);
+    await shot(t, '10-takvim');
+    await t.tap(find.byKey(const ValueKey('check-water-ornek-baris')));
+    await wait(t, 1200);
+    await shot(t, '11-takvim-tik');
+    await t.drag(find.text('Bakım takvimi'), const Offset(0, -600));
+    await wait(t, 1500);
+    await shot(t, '12-damgalar');
+
+    // Teşhis
+    await t.tap(find.text('Teşhis'));
+    await wait(t, 2000);
+    await t.tap(find.byKey(const ValueKey('symptom-yellow')));
+    await t.tap(find.byKey(const ValueKey('symptom-wetSoil')));
+    await wait(t, 800);
+    await shot(t, '13-teshis');
+    await t.drag(find.text('Ne fark ettin?'), const Offset(0, -500));
+    await wait(t, 1200);
+    await shot(t, '14-teshis-sonuc');
+
+    // Işık ölçer (emülatörün sanal sensörü)
+    await t.tap(find.text('Işık'));
+    await wait(t, 3000);
+    await shot(t, '15-isik');
 
     // Profil
-    await t.tap(find.text('Profil').last);
+    await t.tap(find.text('Defter'));
     await wait(t, 2000);
-    await shot(t, '14-profil');
+    await t.tap(find.byTooltip('Profil'));
+    await wait(t, 2000);
+    await shot(t, '16-profil');
+    await t.binding.handlePopRoute();
+    await wait(t, 1500);
 
     // Tarama ekranı
-    await t.tap(find.text('Ana sayfa').last);
-    await wait(t, 2000);
-    await shot(t, '15-ana-sayfa-hava');
     await t.tap(find.byTooltip('Bitki tara'));
     await wait(t, 2000);
-    await shot(t, '16-tara');
+    await shot(t, '16b-tara');
 
     // Tanıma: 2 fotoğraf, organ etiketi, sonuçlar, tür sayfası, bitkilerime ekle
     await t.tap(find.byKey(const ValueKey('scan-gallery')));

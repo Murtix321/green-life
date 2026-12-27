@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../models/care.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
-import '../widgets/plant_visual.dart';
+import '../widgets/page.dart';
+import '../widgets/paper.dart';
+import '../widgets/stamps.dart';
 import 'plant_detail_screen.dart';
 
-/// Bakım: Bugün · Yaklaşan · Tamamlanan (3. referansın sağ ekranı).
+/// Bakım takvimi: hafta şeridi, sulama / nem / gübre / saksı görevleri, damgalar, alarm.
 class CareScreen extends StatefulWidget {
   const CareScreen({super.key});
 
@@ -16,131 +18,172 @@ class CareScreen extends StatefulWidget {
 
 class _CareScreenState extends State<CareScreen> {
   int _tab = 0;
+  DateTime? _day;
+
+  static IconData icon(CareKind k) => switch (k) {
+        CareKind.water => Icons.water_drop_rounded,
+        CareKind.mist => Icons.grain_rounded,
+        CareKind.fertilize => Icons.spa_rounded,
+        CareKind.repot => Icons.yard_rounded,
+        CareKind.treat => Icons.healing_rounded,
+      };
 
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
-    final tasks = switch (_tab) {
-      0 => store.todayTasks,
-      1 => store.upcomingTasks,
-      _ => store.completedTasks,
-    };
+    final all = store.allTasks;
+    final today = DateTime.now();
+    final List<CareTask> tasks;
+    if (_day != null) {
+      tasks = all.where((t) => AppStore.daysFromToday(t.due) == AppStore.daysFromToday(_day!)).toList();
+    } else {
+      tasks = _tab == 0 ? store.todayTasks : store.upcomingTasks.take(12).toList();
+    }
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
-          const Text('Bakım', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -.5)),
+          PageTitle('Bakım takvimi', note: Season.note() ?? 'Toprağı yokla, sonra sula.'),
           const SizedBox(height: 12),
-          GlassSegmented(
-            labels: const ['Bugün', 'Yaklaşan', 'Tamamlanan'],
+          Row(
+            children: [
+              for (var i = 0; i < 7; i++) _dayChip(DateTime(today.year, today.month, today.day + i), all),
+            ],
+          ),
+          const SizedBox(height: 14),
+          TabStrip(
+            labels: const ['Bugün', 'Yaklaşan'],
             index: _tab,
-            onChanged: (i) => setState(() => _tab = i),
+            onChanged: (i) => setState(() {
+              _tab = i;
+              _day = null;
+            }),
+          ),
+          if (tasks.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 22),
+              child: Text('Bu gün için yapılacak bakım yok.', style: GL.note),
+            ),
+          for (var i = 0; i < tasks.length; i++) _TaskRow(key: ValueKey(tasks[i].id), task: tasks[i]),
+          const SizedBox(height: 22),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Expanded(child: Text('Damgaların', style: GL.heading)),
+              Text('${store.streak} gün gecikmesiz', style: GL.note.copyWith(color: GL.brick)),
+            ],
           ),
           const SizedBox(height: 12),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
-            child: Column(
-              key: ValueKey(_tab),
-              children: [
-                if (tasks.isEmpty)
-                  Glass(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Text(
-                        _tab == 0 ? 'Bugün yapılacak bakım yok. Bitkilerin keyifte.' : 'Burada henüz bir şey yok.',
-                        style: const TextStyle(color: GL.muted),
-                      ),
-                    ),
-                  ),
-                for (var i = 0; i < tasks.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Rise(
-                      delay: 50 * i,
-                      child: Glass(
-                        padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-                        onTap: () => Navigator.of(context).push(glRoute(PlantDetailScreen(plantId: tasks[i].plant.id))),
-                        child: Row(
-                          children: [
-                            SizedBox(width: 62, height: 62, child: PlantVisual(tasks[i].plant, radius: 14)),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(tasks[i].title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                                  const SizedBox(height: 3),
-                                  Row(
-                                    children: [
-                                      Icon(Icons.water_drop_rounded, size: 13, color: tasks[i].done ? GL.green : GL.muted),
-                                      const SizedBox(width: 4),
-                                      Text(tasks[i].sub,
-                                          style: TextStyle(fontSize: 12, color: tasks[i].done ? GL.greenDark : GL.muted)),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            CheckCircle(
-                              key: ValueKey('check-${tasks[i].plant.id}'),
-                              done: tasks[i].done,
-                              label: '${tasks[i].plant.name} sulandı',
-                              onTap: _tab == 0 ? () => store.toggleTodayTask(tasks[i].plant) : null,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 2),
-          _AlarmCard(store: store),
-          const SizedBox(height: 10),
-          Glass(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Bakım rehberi', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                      SizedBox(height: 4),
-                      Text('Sulamadan önce parmağınla toprağı yokla: üst 2–3 cm kuruysa sula. Saksının dibinde su birikmesin.',
-                          style: TextStyle(fontSize: 12, height: 1.45, color: GL.muted)),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Image.asset('assets/plants/aloe.webp', width: 78, height: 92, fit: BoxFit.contain),
-              ],
-            ),
-          ),
+          StampBoard(earned: store.stamps),
+          const SizedBox(height: 18),
+          const _AlarmCard(),
         ],
+      ),
+    );
+  }
+
+  Widget _dayChip(DateTime d, List<CareTask> all) {
+    final offset = AppStore.daysFromToday(d);
+    final selected = _day == null ? offset == 0 : AppStore.daysFromToday(_day!) == offset;
+    final has = all.any((t) => !t.done && AppStore.daysFromToday(t.due) == offset);
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: GestureDetector(
+          key: ValueKey('day-$offset'),
+          onTap: () => setState(() => _day = offset == 0 ? null : d),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            decoration: BoxDecoration(
+              color: selected ? GL.green : GL.paperDeep,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              children: [
+                Text(shortDay(d), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: selected ? GL.paper : GL.ink)),
+                Text('${d.day}',
+                    style: TextStyle(fontFamily: GL.serif, fontSize: 19, fontWeight: FontWeight.w700, color: selected ? GL.paper : GL.ink)),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: has ? GL.brick : Colors.transparent),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TaskRow extends StatelessWidget {
+  final CareTask task;
+  const _TaskRow({super.key, required this.task});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = task;
+    final n = AppStore.daysFromToday(t.due);
+    // Günü gelmemiş görev işaretlenemez.
+    final open = t.done || n <= 0;
+    return InkWell(
+      onTap: () => Navigator.of(context).push(glRoute(PlantDetailScreen(plantId: t.plant.id))),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: GL.line))),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 46,
+              child: Column(
+                children: [
+                  Text('${t.due.day}',
+                      style: TextStyle(
+                          fontFamily: GL.serif, fontSize: 23, height: 1.1, fontWeight: FontWeight.w700, color: n <= 0 ? GL.brick : GL.ink)),
+                  Text(monthName(t.due).substring(0, 3), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Icon(_CareScreenState.icon(t.kind), size: 20, color: t.kind == CareKind.water ? GL.water : GL.greenDark),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t.title,
+                      style: TextStyle(fontWeight: FontWeight.w800, decoration: t.done ? TextDecoration.lineThrough : null)),
+                  Text(t.sub, style: const TextStyle(fontSize: 13, color: GL.muted)),
+                ],
+              ),
+            ),
+            if (open)
+              CheckCircle(
+                key: ValueKey('check-${t.id}'),
+                done: t.done,
+                label: '${t.title} yapıldı',
+                onTap: () => StoreScope.read(context).toggleTask(t),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _AlarmCard extends StatelessWidget {
-  final AppStore store;
-  const _AlarmCard({required this.store});
-
-  Future<void> _pickTime(BuildContext context) async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: store.alarmHour, minute: store.alarmMinute),
-      helpText: 'Sulama alarmı saati',
-    );
-    if (t != null) store.setAlarmTime(t.hour, t.minute);
-  }
+  const _AlarmCard();
 
   @override
   Widget build(BuildContext context) {
-    return Glass(
+    final store = StoreScope.of(context);
+    return PaperCard(
+      fill: GL.paperDeep,
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       child: Row(
         children: [
@@ -148,16 +191,21 @@ class _AlarmCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: InkWell(
-              onTap: () => _pickTime(context),
-              borderRadius: BorderRadius.circular(10),
+              onTap: () async {
+                final t = await showTimePicker(
+                  context: context,
+                  initialTime: TimeOfDay(hour: store.alarmHour, minute: store.alarmMinute),
+                  helpText: 'Sulama alarmı saati',
+                );
+                if (t != null) store.setAlarmTime(t.hour, t.minute);
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Sulama alarmı', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                    Text('Her sulama günü ${store.alarmTimeText} · değiştirmek için dokun',
-                        style: const TextStyle(fontSize: 12, color: GL.muted)),
+                    const Text('Sulama alarmı', style: TextStyle(fontWeight: FontWeight.w800)),
+                    Text('Saat ${store.alarmTimeText} · değiştirmek için dokun', style: const TextStyle(fontSize: 13, color: GL.muted)),
                   ],
                 ),
               ),

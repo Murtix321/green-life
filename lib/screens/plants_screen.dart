@@ -8,7 +8,7 @@ import '../services/plant_id.dart';
 import '../services/plant_info.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/paper.dart';
 import '../widgets/plant_visual.dart';
 import 'plant_detail_screen.dart';
 
@@ -30,19 +30,18 @@ class PlantsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Bitkilerim', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -.5)),
+                  const Text('Bitkilerim', style: TextStyle(fontSize: 28, fontFamily: GL.serif, fontWeight: FontWeight.w700)),
                   Text('${store.plants.length} bitki · ${store.dueToday.length} tanesi bugün su istiyor',
                       style: const TextStyle(fontSize: 13, color: GL.muted)),
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      Expanded(child: GreenButton(label: 'Tara', icon: Icons.center_focus_strong_rounded, height: 48, onTap: onScan)),
+                      Expanded(child: InkButton(label: 'Tara', icon: Icons.center_focus_strong_rounded, height: 48, onTap: onScan)),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Glass(
+                        child: PaperCard(
                           key: const ValueKey('plants-add'),
-                          radius: 18,
-                          padding: EdgeInsets.zero,
+                                                    padding: EdgeInsets.zero,
                           onTap: () => showAddPlantSheet(context),
                           child: const SizedBox(
                             height: 46,
@@ -70,7 +69,7 @@ class PlantsScreen extends StatelessWidget {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 220,
@@ -98,7 +97,7 @@ class _GridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = plant;
     final thirsty = p.needsWaterToday;
-    return Glass(
+    return PaperCard(
       padding: const EdgeInsets.all(10),
       onTap: () => Navigator.of(context).push(glRoute(PlantDetailScreen(plantId: p.id))),
       child: Column(
@@ -201,14 +200,14 @@ class _CarePickerState extends State<_CarePicker> {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .85,
-        child: GlassSheet(
+        child: PaperSheet(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SheetHandle(),
-                const Text('Bitki ekle', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                const Text('Bitki ekle', style: GL.heading),
                 const SizedBox(height: 2),
                 const Text('Hazır listeden seç ya da en az 3 harf yazıp tüm bitkilerde ara.',
                     style: TextStyle(fontSize: 12, color: GL.muted)),
@@ -226,8 +225,8 @@ class _CarePickerState extends State<_CarePicker> {
                           )
                         : null,
                     filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                    fillColor: GL.paperDeep,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: GL.line)),
                   ),
                 ),
                 const SizedBox(height: 6),

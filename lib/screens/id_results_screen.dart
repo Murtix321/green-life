@@ -6,7 +6,7 @@ import '../services/plant_id.dart';
 import '../services/plant_info.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/paper.dart';
 import '../widgets/plant_visual.dart';
 import 'plant_detail_screen.dart';
 import 'scan_screen.dart';
@@ -60,14 +60,14 @@ class IdResultsScreen extends StatelessWidget {
     final store = StoreScope.of(context);
     final obs = store.observationById(observationId);
     if (obs == null || obs.candidates.isEmpty) {
-      return const Scaffold(body: LeafBackground(child: Center(child: Text('Bu tanıma silinmiş.'))));
+      return const Scaffold(body: PaperBackground(child: Center(child: Text('Bu tanıma silinmiş.'))));
     }
     final best = obs.best!;
     final others = [for (final c in obs.candidates) if (c != best) c];
     final added = obs.plantId != null && store.byId(obs.plantId!) != null;
 
     return Scaffold(
-      body: LeafBackground(
+      body: PaperBackground(
         child: SafeArea(
           child: Column(
             children: [
@@ -75,11 +75,11 @@ class IdResultsScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Row(
                   children: [
-                    GlassIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
+                    InkIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
                     const Expanded(
                       child: Text('Sonuçlar', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
-                    GlassIconButton(
+                    InkIconButton(
                       icon: Icons.more_horiz_rounded,
                       tooltip: 'Daha fazla',
                       onTap: () => _more(context, obs),
@@ -98,7 +98,7 @@ class IdResultsScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       Rise(
                         delay: 80,
-                        child: Glass(
+                        child: PaperCard(
                           key: const ValueKey('low-confidence'),
                           padding: const EdgeInsets.all(14),
                           child: Row(
@@ -141,7 +141,7 @@ class IdResultsScreen extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                child: GreenButton(
+                child: InkButton(
                   key: const ValueKey('add-identified'),
                   label: added ? 'Bitkilerimde · aç' : 'Bitkilerime ekle · alarm kur',
                   icon: added ? Icons.check_rounded : Icons.add_rounded,
@@ -158,7 +158,7 @@ class IdResultsScreen extends StatelessWidget {
   Future<void> _more(BuildContext context, Observation obs) async {
     final action = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => GlassSheet(
+      builder: (ctx) => PaperSheet(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
           child: Column(
@@ -214,7 +214,7 @@ class _PhotoRow extends StatelessWidget {
                     bottom: 6,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: GL.glassStrong, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: GL.paperDeep, borderRadius: BorderRadius.circular(10)),
                       child: Text(p.organ.label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
                     ),
                   ),
@@ -258,7 +258,7 @@ class ScoreBar extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (_, v, __) => ClipRRect(
         borderRadius: BorderRadius.circular(4),
-        child: LinearProgressIndicator(value: v, minHeight: 7, backgroundColor: Colors.white.withOpacity(.6), color: col),
+        child: LinearProgressIndicator(value: v, minHeight: 7, backgroundColor: GL.line, color: col),
       ),
     );
   }
@@ -271,7 +271,7 @@ class _BestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Glass(
+    return PaperCard(
       key: const ValueKey('best-candidate'),
       padding: const EdgeInsets.all(16),
       onTap: () => Navigator.of(context).push(glRoute(SpeciesScreen(observationId: obs.id, scientific: c.scientific))),
@@ -287,7 +287,7 @@ class _BestCard extends StatelessWidget {
                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: confidenceColor(c.confidence))),
               ),
               const Spacer(),
-              Text('%${c.percent}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.5)),
+              Text('%${c.percent}', style: const TextStyle(fontSize: 26, fontFamily: GL.serif, fontWeight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 8),
@@ -338,7 +338,7 @@ class _CandidateRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Glass(
+    return PaperCard(
       key: ValueKey('candidate-${c.scientific}'),
       padding: const EdgeInsets.all(12),
       onTap: () => Navigator.of(context).push(glRoute(SpeciesScreen(observationId: obs.id, scientific: c.scientific))),

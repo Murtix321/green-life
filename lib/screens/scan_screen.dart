@@ -8,7 +8,7 @@ import '../services/photos.dart';
 import '../services/plant_id.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/paper.dart';
 import 'id_results_screen.dart';
 import 'observations_screen.dart';
 import 'plants_screen.dart';
@@ -63,7 +63,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
   Future<void> _addMore() async {
     final src = await showModalBottomSheet<ImageSource>(
       context: context,
-      builder: (ctx) => GlassSheet(
+      builder: (ctx) => PaperSheet(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
           child: Column(
@@ -128,7 +128,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: LeafBackground(
+      body: PaperBackground(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -136,12 +136,12 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
               children: [
                 Row(
                   children: [
-                    GlassIconButton(icon: Icons.close_rounded, tooltip: 'Kapat', onTap: () => Navigator.pop(context)),
+                    InkIconButton(icon: Icons.close_rounded, tooltip: 'Kapat', onTap: () => Navigator.pop(context)),
                     const Expanded(
                       child: Text('Bitkini tanıyalım',
                           textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
-                    GlassIconButton(
+                    InkIconButton(
                       icon: Icons.history_rounded,
                       tooltip: 'Tanımalarım',
                       onTap: () => Navigator.of(context).push(glRoute(const ObservationsScreen())),
@@ -174,9 +174,8 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
 
   Widget _frame() {
     final img = _photos.isEmpty ? null : _photos[_current].path;
-    return Glass(
-      radius: 34,
-      padding: EdgeInsets.zero,
+    return PaperCard(
+            padding: EdgeInsets.zero,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -243,7 +242,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
                   ),
                 ),
               if (_photos.length < maxPhotos && !busy)
-                Glass(
+                PaperCard(
                   key: const ValueKey('add-photo-more'),
                   radius: 16,
                   padding: EdgeInsets.zero,
@@ -283,7 +282,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
           return Column(
             children: [
               if (!PlantIdService.hasPlantNet) ...[
-                const Glass(
+                const PaperCard(
                   padding: EdgeInsets.all(12),
                   child: Row(
                     children: [
@@ -302,7 +301,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: GL.muted)),
                 const SizedBox(height: 12),
               ],
-              GreenButton(
+              InkButton(
                 key: const ValueKey('scan-camera'),
                 label: 'Fotoğraf çek',
                 icon: Icons.photo_camera_rounded,
@@ -312,7 +311,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
               Row(
                 children: [
                   Expanded(
-                    child: _GlassAction(
+                    child: _PaperAction(
                       key: const ValueKey('scan-gallery'),
                       icon: Icons.photo_library_rounded,
                       label: 'Galeriden seç',
@@ -321,7 +320,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _GlassAction(
+                    child: _PaperAction(
                       icon: Icons.format_list_bulleted_rounded,
                       label: 'Listeden seç',
                       onTap: () async {
@@ -346,7 +345,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
               style: const TextStyle(fontSize: 12.5, color: GL.muted),
             ),
             const SizedBox(height: 10),
-            GreenButton(
+            InkButton(
               key: const ValueKey('scan-identify'),
               label: 'Tanı',
               icon: Icons.center_focus_strong_rounded,
@@ -355,7 +354,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
           ],
         );
       case _Phase.scanning:
-        return const Glass(
+        return const PaperCard(
           child: Row(
             children: [
               SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: GL.green)),
@@ -367,14 +366,14 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
       case _Phase.error:
         return Column(
           children: [
-            Glass(child: Text(_error, key: const ValueKey('scan-error'), style: const TextStyle(fontSize: 14, height: 1.5))),
+            PaperCard(child: Text(_error, key: const ValueKey('scan-error'), style: const TextStyle(fontSize: 14, height: 1.5))),
             const SizedBox(height: 10),
-            GreenButton(
+            InkButton(
               label: 'Tekrar dene',
               onTap: () => setState(() => _phase = _Phase.compose),
             ),
             const SizedBox(height: 10),
-            _GlassAction(
+            _PaperAction(
               icon: Icons.format_list_bulleted_rounded,
               label: 'Listeden seç',
               onTap: () async {
@@ -389,16 +388,15 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
   }
 }
 
-class _GlassAction extends StatelessWidget {
+class _PaperAction extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _GlassAction({super.key, required this.icon, required this.label, required this.onTap});
+  const _PaperAction({super.key, required this.icon, required this.label, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => Glass(
-        radius: 18,
-        padding: EdgeInsets.zero,
+  Widget build(BuildContext context) => PaperCard(
+                padding: EdgeInsets.zero,
         onTap: onTap,
         child: SizedBox(
           height: 50,
@@ -440,9 +438,9 @@ class _OrganChip extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? GL.green : GL.glassStrong,
+            color: selected ? GL.green : GL.paperDeep,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? GL.green : GL.glassBorder),
+            border: Border.all(color: selected ? GL.green : GL.line),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

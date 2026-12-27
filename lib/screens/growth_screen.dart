@@ -6,7 +6,7 @@ import '../models/plant.dart';
 import '../services/photos.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/paper.dart';
 import '../widgets/plant_visual.dart';
 
 /// Büyüme günlüğü: her kaydın fotoğrafı ve boyu; seçilen güne yumuşak geçiş.
@@ -24,7 +24,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
   Future<void> _addPhoto(Plant p) async {
     final src = await showModalBottomSheet<ImageSource>(
       context: context,
-      builder: (ctx) => GlassSheet(
+      builder: (ctx) => PaperSheet(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -63,7 +63,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
       isScrollControlled: true,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: GlassSheet(
+        child: PaperSheet(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
             child: Column(
@@ -71,7 +71,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SheetHandle(),
-                const Text('Bugünkü boy', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const Text('Bugünkü boy', style: GL.heading),
                 const SizedBox(height: 12),
                 TextField(
                   key: const ValueKey('height-field'),
@@ -83,12 +83,12 @@ class _GrowthScreenState extends State<GrowthScreen> {
                     suffixText: 'cm',
                     hintText: 'Örn. 24',
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: GL.paperDeep,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 14),
-                GreenButton(
+                InkButton(
                   key: const ValueKey('height-save'),
                   label: 'Kaydet',
                   onTap: () => Navigator.pop(ctx, double.tryParse(ctrl.text.replaceAll(',', '.'))),
@@ -117,15 +117,14 @@ class _GrowthScreenState extends State<GrowthScreen> {
     final gain = p.growth.length >= 2 ? p.growth.last.cm - p.growth.first.cm : 0.0;
 
     return Scaffold(
-      body: LeafBackground(
-        asset: 'assets/bg/dua.jpg',
+      body: PaperBackground(
         child: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               Row(
                 children: [
-                  GlassIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
+                  InkIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
                   const Expanded(
                     child: Text('Büyüme günlüğü',
                         textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -134,7 +133,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              Glass(
+              PaperCard(
                 padding: const EdgeInsets.all(14),
                 child: SizedBox(
                   height: 250,
@@ -154,7 +153,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                               curve: Curves.easeOutCubic,
                               builder: (_, v, __) => Text(
                                 cur == null || cur.cm == 0 ? '–' : '${v.toStringAsFixed(0)} cm',
-                                style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -.5),
+                                style: const TextStyle(fontSize: 32, fontFamily: GL.serif, fontWeight: FontWeight.w700),
                               ),
                             ),
                             Text(cur == null ? 'Henüz kayıt yok' : 'Gün ${p.dayOf(cur)}',
@@ -192,13 +191,13 @@ class _GrowthScreenState extends State<GrowthScreen> {
               ),
               const SizedBox(height: 12),
               if (entries.isNotEmpty)
-                GlassSegmented(
+                TabStrip(
                   labels: [for (final e in entries) 'Gün ${p.dayOf(e)}'],
                   index: sel,
                   onChanged: (i) => setState(() => _sel = i),
                 ),
               const SizedBox(height: 12),
-              Glass(
+              PaperCard(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,7 +264,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: GreenButton(
+                    child: InkButton(
                       key: const ValueKey('add-photo'),
                       label: 'Fotoğraf ekle',
                       icon: Icons.photo_camera_rounded,
@@ -274,10 +273,9 @@ class _GrowthScreenState extends State<GrowthScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Glass(
+                    child: PaperCard(
                       key: const ValueKey('add-height'),
-                      radius: 18,
-                      padding: EdgeInsets.zero,
+                                            padding: EdgeInsets.zero,
                       onTap: () => _addHeight(p),
                       child: const SizedBox(
                         height: 52,

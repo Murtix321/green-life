@@ -1,59 +1,84 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// Buzlu cam yüzey: arkadaki görüntüyü bulanıklaştırır, üstüne yarı saydam beyaz koyar.
-class Glass extends StatelessWidget {
+/// Kâğıt yaprağı: defterdeki her kart. [tape] true ise üstüne kâğıt bant yapıştırılır.
+class PaperCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final Color fill;
   final VoidCallback? onTap;
-  final double blur;
+  final bool tape;
 
-  const Glass({
+  const PaperCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(14),
-    this.radius = 22,
-    this.fill = GL.glassFill,
+    this.radius = 6,
+    this.fill = GL.paper,
     this.onTap,
-    this.blur = 18,
+    this.tape = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
-    Widget box = ClipRRect(
-      borderRadius: r,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: r,
-            border: Border.all(color: GL.glassBorder),
-          ),
-          child: child,
-        ),
-      ),
-    );
-    box = DecoratedBox(
+    Widget box = DecoratedBox(
       decoration: BoxDecoration(
+        color: fill,
         borderRadius: r,
-        boxShadow: [
-          BoxShadow(color: GL.ink.withOpacity(.10), blurRadius: 26, offset: const Offset(0, 10), spreadRadius: -10),
-        ],
+        boxShadow: const [BoxShadow(color: Color(0x40462D0F), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -5)],
       ),
-      child: box,
+      child: Material(type: MaterialType.transparency, child: Padding(padding: padding, child: child)),
     );
+    if (tape) {
+      box = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          box,
+          const Positioned(top: -10, left: 0, right: 0, child: Center(child: Tape())),
+        ],
+      );
+    }
     if (onTap == null) return box;
     return Pressable(onTap: onTap!, child: box);
   }
+}
+
+/// Yarı saydam kâğıt bant.
+class Tape extends StatelessWidget {
+  final double width;
+  final double angle;
+  const Tape({super.key, this.width = 92, this.angle = -.05});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: Transform.rotate(
+          angle: angle,
+          child: Container(width: width, height: 22, color: GL.tape.withOpacity(.92)),
+        ),
+      );
+}
+
+/// Çizgili defter sayfası dokusu.
+class RuledPaper extends CustomPainter {
+  const RuledPaper();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = GL.line.withOpacity(.6)
+      ..strokeWidth = 1;
+    for (var y = 28.0; y < size.height; y += 28) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Basınca hafifçe küçülen dokunma efekti.
@@ -86,63 +111,56 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// Arkada yavaşça kayan, bulanık gerçek yaprak fotoğrafı.
-class LeafBackground extends StatefulWidget {
-  final String asset;
+/// Sayfa zemini: kraft kapak (varsayılan) ya da düz renk, hafif kâğıt lifleriyle.
+class PaperBackground extends StatelessWidget {
+  final Color color;
   final Widget child;
-  const LeafBackground({super.key, this.asset = 'assets/bg/yaprak.jpg', required this.child});
-
-  @override
-  State<LeafBackground> createState() => _LeafBackgroundState();
-}
-
-class _LeafBackgroundState extends State<LeafBackground> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 22));
-
-  @override
-  void initState() {
-    super.initState();
-    _c.repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
+  const PaperBackground({super.key, this.color = GL.paperDeep, required this.child});
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: GL.mint),
-        RepaintBoundary(
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (_, child) {
-              final t = Curves.easeInOut.transform(_c.value);
-              return Transform.translate(
-                offset: Offset(-14 * t, 10 * t),
-                child: Transform.scale(scale: 1.08 + .06 * t, child: child),
-              );
-            },
-            child: Image.asset(widget.asset, fit: BoxFit.cover),
-          ),
-        ),
-        widget.child,
+        ColoredBox(color: color),
+        const RepaintBoundary(child: CustomPaint(painter: _Fibres())),
+        child,
       ],
     );
   }
 }
 
-/// Yuvarlak cam ikon düğmesi.
-class GlassIconButton extends StatelessWidget {
+class _Fibres extends CustomPainter {
+  const _Fibres();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = math.Random(7);
+    final dark = Paint()
+      ..color = const Color(0x14402A0A)
+      ..strokeWidth = 1;
+    final light = Paint()
+      ..color = const Color(0x22FFFFFF)
+      ..strokeWidth = 1;
+    final n = (size.width * size.height / 900).round();
+    for (var i = 0; i < n; i++) {
+      final a = Offset(r.nextDouble() * size.width, r.nextDouble() * size.height);
+      final d = Offset(r.nextDouble() * 6 - 3, r.nextDouble() * 3 - 1.5);
+      canvas.drawLine(a, a + d, i.isEven ? dark : light);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Yuvarlak kâğıt ikon düğmesi.
+class InkIconButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
   final double size;
-  const GlassIconButton({super.key, required this.icon, required this.tooltip, required this.onTap, this.size = 44});
+  const InkIconButton({super.key, required this.icon, required this.tooltip, required this.onTap, this.size = 44});
 
   @override
   Widget build(BuildContext context) {
@@ -151,19 +169,19 @@ class GlassIconButton extends StatelessWidget {
       label: tooltip,
       child: Tooltip(
         message: tooltip,
-        child: Glass(
+        child: PaperCard(
           radius: size / 2,
           padding: EdgeInsets.zero,
           onTap: onTap,
-          child: SizedBox(width: size - 2, height: size - 2, child: Icon(icon, size: 20, color: GL.ink)),
+          child: SizedBox(width: size, height: size, child: Icon(icon, size: 21, color: GL.ink)),
         ),
       ),
     );
   }
 }
 
-/// Yeşil ana düğme.
-class GreenButton extends StatelessWidget {
+/// Orman yeşili ana düğme.
+class InkButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
@@ -171,16 +189,18 @@ class GreenButton extends StatelessWidget {
   final bool busy;
   final double height;
   final Color color;
+  final Color ink;
 
-  const GreenButton({
+  const InkButton({
     super.key,
     required this.label,
     required this.onTap,
     this.icon,
     this.leading,
     this.busy = false,
-    this.height = 54,
+    this.height = 52,
     this.color = GL.green,
+    this.ink = GL.paper,
   });
 
   @override
@@ -192,11 +212,11 @@ class GreenButton extends StatelessWidget {
         onPressed: busy ? null : onTap,
         style: FilledButton.styleFrom(
           backgroundColor: color,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: color.withOpacity(.65),
-          disabledForegroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          textStyle: const TextStyle(fontFamily: GL.font, fontWeight: FontWeight.w700, fontSize: 15),
+          foregroundColor: ink,
+          disabledBackgroundColor: color.withOpacity(.75),
+          disabledForegroundColor: ink,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          textStyle: const TextStyle(fontFamily: GL.serif, fontWeight: FontWeight.w700, fontSize: 17),
         ),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
@@ -300,67 +320,49 @@ class _FloatYState extends State<FloatY> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Kayan seçili hap ile cam sekme seçici (Bugün / Yaklaşan / Tamamlanan gibi).
-class GlassSegmented extends StatelessWidget {
+/// Defter ayraçları gibi sekme seçici.
+class TabStrip extends StatelessWidget {
   final List<String> labels;
   final int index;
   final ValueChanged<int> onChanged;
-  const GlassSegmented({super.key, required this.labels, required this.index, required this.onChanged});
+  const TabStrip({super.key, required this.labels, required this.index, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
-    return Glass(
-      padding: const EdgeInsets.all(4),
-      radius: 22,
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final w = c.maxWidth / labels.length;
-          return SizedBox(
-            height: 40,
-            child: Stack(
-              children: [
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 420),
-                  curve: Curves.easeOutCubic,
-                  left: w * index,
-                  top: 0,
-                  bottom: 0,
-                  width: w,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(color: GL.green, borderRadius: BorderRadius.circular(18)),
+    return DecoratedBox(
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: GL.green, width: 2))),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i == index,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    height: i == index ? 46 : 40,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: i == index ? GL.green : GL.paperDeep,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                    ),
+                    child: Text(labels[i],
+                        maxLines: 1,
+                        style: TextStyle(
+                            fontFamily: GL.serif,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: i == index ? GL.paper : GL.ink)),
                   ),
                 ),
-                Row(
-                  children: [
-                    for (var i = 0; i < labels.length; i++)
-                      Expanded(
-                        child: Semantics(
-                          button: true,
-                          selected: i == index,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: () => onChanged(i),
-                            child: Center(
-                              child: AnimatedDefaultTextStyle(
-                                duration: const Duration(milliseconds: 300),
-                                style: TextStyle(
-                                  fontFamily: GL.font,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: i == index ? Colors.white : GL.ink,
-                                ),
-                                child: Text(labels[i]),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+              ),
             ),
-          );
-        },
+        ],
       ),
     );
   }
@@ -388,15 +390,15 @@ class CheckCircle extends StatelessWidget {
           width: 32,
           height: 32,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: done ? GL.green : const Color(0x66FFFFFF),
+            borderRadius: BorderRadius.circular(5),
+            color: done ? GL.green : GL.paper,
             border: Border.all(color: done ? GL.green : GL.ink.withOpacity(.35), width: 2),
           ),
           child: AnimatedScale(
             scale: done ? 1 : 0,
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutBack,
-            child: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
+            child: const Icon(Icons.check_rounded, size: 18, color: GL.paper),
           ),
         ),
       ),
@@ -413,25 +415,18 @@ void showGLSnack(BuildContext context, String text) {
     ));
 }
 
-/// Alt sayfa (bottom sheet) için cam kap.
-class GlassSheet extends StatelessWidget {
+/// Alt sayfa (bottom sheet) için kâğıt kap.
+class PaperSheet extends StatelessWidget {
   final Widget child;
-  const GlassSheet({super.key, required this.child});
+  const PaperSheet({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: Color(0xE6F4F8F4),
-            border: Border(top: BorderSide(color: Colors.white)),
-          ),
-          child: SafeArea(top: false, child: child),
-        ),
-      ),
+    return Material(
+      color: GL.paper,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(top: false, child: child),
     );
   }
 }
@@ -448,4 +443,42 @@ class SheetHandle extends StatelessWidget {
           decoration: BoxDecoration(color: GL.ink.withOpacity(.2), borderRadius: BorderRadius.circular(2)),
         ),
       );
+}
+
+/// Bitkinin rüzgârda hafifçe sallanması (tabanından).
+class Sway extends StatefulWidget {
+  final Widget child;
+  const Sway({super.key, required this.child});
+
+  @override
+  State<Sway> createState() => _SwayState();
+}
+
+class _SwayState extends State<Sway> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+
+  @override
+  void initState() {
+    super.initState();
+    _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, child) => Transform.rotate(
+        angle: .022 * math.sin(_c.value * 2 * math.pi),
+        alignment: Alignment.bottomCenter,
+        child: child,
+      ),
+      child: widget.child,
+    );
+  }
 }

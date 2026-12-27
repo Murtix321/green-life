@@ -6,7 +6,7 @@ import '../models/observation.dart';
 import '../services/plant_id.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/paper.dart';
 import '../widgets/plant_info_card.dart';
 import '../widgets/plant_visual.dart';
 import 'id_results_screen.dart';
@@ -57,13 +57,13 @@ class _SpeciesScreenState extends State<SpeciesScreen> {
     final obs = store.observationById(widget.observationId);
     final c = _cand(obs);
     if (obs == null || c == null) {
-      return const Scaffold(body: LeafBackground(child: Center(child: Text('Tür bulunamadı.'))));
+      return const Scaffold(body: PaperBackground(child: Center(child: Text('Tür bulunamadı.'))));
     }
     final isChosen = obs.best == c;
     final care = _care;
 
     return Scaffold(
-      body: LeafBackground(
+      body: PaperBackground(
         child: SafeArea(
           child: Column(
             children: [
@@ -71,7 +71,7 @@ class _SpeciesScreenState extends State<SpeciesScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Row(
                   children: [
-                    GlassIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
+                    InkIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -130,7 +130,7 @@ class _SpeciesScreenState extends State<SpeciesScreen> {
                                       bottom: 5,
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(color: GL.glassStrong, borderRadius: BorderRadius.circular(8)),
+                                        decoration: BoxDecoration(color: GL.paperDeep, borderRadius: BorderRadius.circular(8)),
                                         child: Text(OrganText.parse(im.organ).label,
                                             style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
                                       ),
@@ -142,7 +142,7 @@ class _SpeciesScreenState extends State<SpeciesScreen> {
                       ),
                     ],
                     const SizedBox(height: 20),
-                    Glass(
+                    PaperCard(
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,10 +185,9 @@ class _SpeciesScreenState extends State<SpeciesScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Glass(
+                      child: PaperCard(
                         key: const ValueKey('choose-candidate'),
-                        radius: 18,
-                        padding: EdgeInsets.zero,
+                                                padding: EdgeInsets.zero,
                         onTap: isChosen
                             ? null
                             : () {
@@ -226,7 +225,7 @@ class _SpeciesScreenState extends State<SpeciesScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       flex: 2,
-                      child: GreenButton(
+                      child: InkButton(
                         key: const ValueKey('species-add'),
                         label: 'Bitkilerime ekle',
                         icon: Icons.add_rounded,
@@ -272,7 +271,7 @@ class _Tag extends StatelessWidget {
   const _Tag(this.k, this.v);
 
   @override
-  Widget build(BuildContext context) => Glass(
+  Widget build(BuildContext context) => PaperCard(
         radius: 12,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         child: Text.rich(TextSpan(children: [
@@ -307,7 +306,7 @@ class _LinkButton extends StatelessWidget {
   const _LinkButton(this.label, this.onTap);
 
   @override
-  Widget build(BuildContext context) => Glass(
+  Widget build(BuildContext context) => PaperCard(
         radius: 16,
         padding: EdgeInsets.zero,
         onTap: onTap,

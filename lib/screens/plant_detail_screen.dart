@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/plant.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/paper.dart';
 import '../widgets/plant_info_card.dart';
 import '../widgets/plant_visual.dart';
 import 'growth_screen.dart';
@@ -18,14 +18,14 @@ class PlantDetailScreen extends StatelessWidget {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => GlassSheet(
+        builder: (ctx, set) => PaperSheet(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const SheetHandle(),
-                const Text('Kaç günde bir sulansın?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const Text('Kaç günde bir sulansın?', style: GL.heading),
                 const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -49,7 +49,7 @@ class PlantDetailScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                GreenButton(label: 'Kaydet', onTap: () => Navigator.pop(ctx, true)),
+                InkButton(label: 'Kaydet', onTap: () => Navigator.pop(ctx, true)),
               ],
             ),
           ),
@@ -62,7 +62,7 @@ class PlantDetailScreen extends StatelessWidget {
   Future<void> _more(BuildContext context, Plant p) async {
     final action = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => GlassSheet(
+      builder: (ctx) => PaperSheet(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -99,8 +99,7 @@ class PlantDetailScreen extends StatelessWidget {
     final watered = p.wateredToday;
 
     return Scaffold(
-      body: LeafBackground(
-        asset: 'assets/bg/dua.jpg',
+      body: PaperBackground(
         child: SafeArea(
           child: Column(
             children: [
@@ -110,9 +109,9 @@ class PlantDetailScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        GlassIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
+                        InkIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
                         const Spacer(),
-                        GlassIconButton(icon: Icons.more_horiz_rounded, tooltip: 'Diğer', onTap: () => _more(context, p)),
+                        InkIconButton(icon: Icons.more_horiz_rounded, tooltip: 'Diğer', onTap: () => _more(context, p)),
                       ],
                     ),
                     SizedBox(
@@ -133,7 +132,7 @@ class PlantDetailScreen extends StatelessWidget {
                                   Text(p.scientific,
                                       style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: GL.muted)),
                                   const SizedBox(height: 10),
-                                  Glass(
+                                  PaperCard(
                                     radius: 14,
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     child: Row(
@@ -177,7 +176,7 @@ class PlantDetailScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     Rise(
                       delay: 80,
-                      child: Glass(
+                      child: PaperCard(
                         padding: const EdgeInsets.all(12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,7 +201,7 @@ class PlantDetailScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     Rise(
                       delay: 140,
-                      child: Glass(
+                      child: PaperCard(
                         padding: const EdgeInsets.all(14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,7 +216,7 @@ class PlantDetailScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     Rise(
                       delay: 200,
-                      child: Glass(
+                      child: PaperCard(
                         key: const ValueKey('open-growth'),
                         padding: const EdgeInsets.all(12),
                         onTap: () => Navigator.of(context).push(glRoute(GrowthScreen(plantId: p.id))),
@@ -226,7 +225,7 @@ class PlantDetailScreen extends StatelessWidget {
                             Container(
                               width: 44,
                               height: 44,
-                              decoration: BoxDecoration(color: GL.glassStrong, borderRadius: BorderRadius.circular(14)),
+                              decoration: BoxDecoration(color: GL.paperDeep, borderRadius: BorderRadius.circular(14)),
                               child: const Icon(Icons.trending_up_rounded, color: GL.greenDark),
                             ),
                             const SizedBox(width: 12),
@@ -259,21 +258,21 @@ class PlantDetailScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: GreenButton(
+                      child: InkButton(
                         key: const ValueKey('log-water'),
-                        label: watered ? 'Sulandı · ${p.waterEveryDays} gün sonra tekrar' : 'Sulamayı kaydet',
+                        label: watered ? 'Sulandı · ${p.interval} gün sonra tekrar' : 'Sulamayı kaydet',
                         icon: watered ? Icons.check_rounded : Icons.water_drop_rounded,
                         color: watered ? GL.greenDark : GL.green,
                         onTap: watered
                             ? null
                             : () {
                                 store.water(p);
-                                showGLSnack(context, '${p.name} sulandı. Sonraki sulama ${p.waterEveryDays} gün sonra.');
+                                showGLSnack(context, '${p.name} sulandı. Sonraki sulama ${p.interval} gün sonra.');
                               },
                       ),
                     ),
                     const SizedBox(width: 10),
-                    GlassIconButton(
+                    InkIconButton(
                       icon: Icons.calendar_month_rounded,
                       tooltip: 'Sulama aralığı',
                       size: 54,
@@ -299,7 +298,7 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Glass(
+      child: PaperCard(
         radius: 16,
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
         child: Column(

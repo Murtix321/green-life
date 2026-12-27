@@ -48,6 +48,6 @@ Widget photoOrAsset(String path, {double? width, double? height, double radius =
 Widget leafPlaceholder({double? width, double? height, double radius = 18}) => Container(
       width: width,
       height: height,
-      decoration: BoxDecoration(color: GL.glassFill, borderRadius: BorderRadius.circular(radius)),
+      decoration: BoxDecoration(color: GL.paper, borderRadius: BorderRadius.circular(radius)),
       child: const Icon(Icons.eco_rounded, color: GL.greenDark, size: 34),
     );

@@ -1,61 +1,71 @@
 import 'package:flutter/material.dart';
 
-/// Buzlu Cam (3. referans) renkleri ve tipografisi.
+/// "Bitki defteri" renkleri ve tipografisi: kraft kapak, kâğıt sayfa, mürekkep, orman yeşili.
 class GL {
-  static const ink = Color(0xFF1C2B22); // ana yazı
-  static const muted = Color(0xFF3B5144); // ikincil yazı (cam üstünde 4.5:1+)
-  static const green = Color(0xFF43805A); // ana düğme
-  static const greenDark = Color(0xFF2F6A45); // vurgu yazı
-  static const mint = Color(0xFFDCE9DE); // zemin
-  static const warn = Color(0xFF8A4B12);
-  static const warnDot = Color(0xFFE08A3C);
-  static const water = Color(0xFF2F6A45);
-  static const danger = Color(0xFFB3261E);
+  static const kraft = Color(0xFFC9AD83); // defter kapağı (zemin)
+  static const paper = Color(0xFFFBF6EA); // sayfa
+  static const paperDeep = Color(0xFFF2EAD6); // sayfa içindeki koyu alan
+  static const line = Color(0xFFD8CBB0); // cetvel çizgisi / kenarlık
+  static const tape = Color(0xFFE9D9A8); // kâğıt bant
 
-  static const glassFill = Color(0x70FFFFFF); // %44 beyaz
-  static const glassStrong = Color(0xA6FFFFFF); // %65 beyaz
-  static const glassBorder = Color(0xBFFFFFFF); // %75 beyaz
+  static const ink = Color(0xFF2B241A); // ana yazı
+  static const muted = Color(0xFF574B33); // ikincil yazı (kâğıt üstünde)
+  static const green = Color(0xFF2F4A33); // ana düğme (orman)
+  static const greenDark = Color(0xFF4D5D2B); // vurgu yazı (yosun)
+  static const brick = Color(0xFFA8442A); // damga, uyarı
+  static const goldLight = Color(0xFFF3D27A);
+  static const gold = Color(0xFFE3B62F);
+  static const warn = Color(0xFF9B3B22);
+  static const warnDot = brick;
+  static const danger = Color(0xFF9B2C1A);
 
-  static const font = 'Inter';
+  static const font = 'NunitoSans';
+  static const serif = 'Fraunces';
+  static const hand = 'Caveat';
+
+  /// Sayfa başlığı.
+  static const title = TextStyle(fontFamily: serif, fontWeight: FontWeight.w700, fontSize: 29, height: 1.15, color: ink);
+
+  /// Bölüm / kart başlığı.
+  static const heading = TextStyle(fontFamily: serif, fontWeight: FontWeight.w700, fontSize: 20, height: 1.2, color: ink);
+
+  /// El yazısı not.
+  static const note = TextStyle(fontFamily: hand, fontWeight: FontWeight.w600, fontSize: 21, height: 1.15, color: ink);
 
   static ThemeData theme() {
     final base = ThemeData(
       useMaterial3: true,
       fontFamily: font,
-      colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green, surface: Colors.white),
-      scaffoldBackgroundColor: mint,
+      colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green, surface: paper),
+      scaffoldBackgroundColor: kraft,
     );
     return base.copyWith(
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink, fontFamily: font),
-      snackBarTheme: const SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: ink,
-      ),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: ink),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.all(Colors.white),
-        trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? green : const Color(0x80FFFFFF),
-        ),
+        thumbColor: WidgetStateProperty.all(paper),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? green : const Color(0xFFB9A57E)),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
       bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Colors.transparent),
+      dialogTheme: const DialogTheme(backgroundColor: paper),
     );
   }
 }
 
-/// Ekranlar arası yumuşak geçiş: hafif yukarı kayma + solma.
+/// Ekranlar arası geçiş: defter sayfası gibi yandan hafifçe kayarak açılır.
 Route<T> glRoute<T>(Widget page, {bool fullscreen = false}) {
   return PageRouteBuilder<T>(
     fullscreenDialog: fullscreen,
-    transitionDuration: const Duration(milliseconds: 520),
-    reverseTransitionDuration: const Duration(milliseconds: 380),
+    transitionDuration: const Duration(milliseconds: 480),
+    reverseTransitionDuration: const Duration(milliseconds: 360),
     pageBuilder: (_, __, ___) => page,
     transitionsBuilder: (_, anim, __, child) {
       final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(
-          position: Tween(begin: const Offset(0, 0.05), end: Offset.zero).animate(curved),
+          position: Tween(begin: fullscreen ? const Offset(0, 0.06) : const Offset(0.08, 0), end: Offset.zero).animate(curved),
           child: child,
         ),
       );

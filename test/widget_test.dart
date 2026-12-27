@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:green_life/data/care_db.dart';
 import 'package:green_life/main.dart';
+import 'package:green_life/data/diagnosis.dart';
+import 'package:green_life/models/care.dart';
+import 'package:green_life/services/light.dart';
 import 'package:green_life/models/observation.dart';
 import 'package:green_life/models/plant.dart';
 import 'package:green_life/services/location.dart';
@@ -85,6 +88,41 @@ Future<void> _go(WidgetTester t, [int ms = 900]) async {
 }
 
 void main() {
+  group('Mevsim, teşhis, ışık', () {
+    test('kışın aralık uzar, yazın kısalır, kapalıyken aynı', () {
+      Season.enabled = true;
+      expect(Season.waterDays(10, DateTime(2026, 1, 5)), 13);
+      expect(Season.waterDays(10, DateTime(2026, 7, 5)), 9);
+      expect(Season.waterDays(10, DateTime(2026, 4, 5)), 10);
+      Season.enabled = false;
+      expect(Season.waterDays(10, DateTime(2026, 1, 5)), 10);
+    });
+
+    test('gübre kışa denk gelirse marta, saksı değişimi bahara kayar', () {
+      final p = _plant()..lastFertilized = DateTime(2026, 11, 20);
+      expect(CareRules.nextFertilize(p), DateTime(2027, 3, 1));
+      p.lastRepotted = DateTime(2025, 12, 10);
+      expect(CareRules.nextRepot(p), DateTime(2027, 3, 1));
+    });
+
+    test('teşhis en olası nedeni öne alır', () {
+      expect(Diagnoser.diagnose({Symptom.yellow, Symptom.wetSoil}).first.title, contains('Fazla sulanmış'));
+      expect(Diagnoser.diagnose({Symptom.bugs}).first.title, contains('böcek'));
+      expect(Diagnoser.diagnose({Symptom.brownTip}).first.title, contains('kuru'));
+      expect(Diagnoser.diagnose({}), isEmpty);
+    });
+
+    test('ışık düzeyi ve bitki uygunluğu', () {
+      expect(LightLevel.of(100), LightLevel.low);
+      expect(LightLevel.of(2400), LightLevel.medium);
+      expect(LightLevel.of(20000), LightLevel.high);
+      expect(LightLevel.medium.suits('Parlak, dolaylı'), isTrue);
+      expect(LightLevel.high.suits('Parlak, doğrudan güneş yok'), isFalse);
+      expect(LightLevel.high.suits('Bol güneş'), isTrue);
+      expect(LightLevel.low.suits('Az ışığa dayanıklı'), isTrue);
+    });
+  });
+
   group('Bakım veritabanı', () {
     test('bilimsel adla eşleşir, en uzun anahtar kazanır', () {
       expect(CareDb.match('Monstera deliciosa')!.waterDays, 8);
@@ -237,12 +275,43 @@ void main() {
       await s.load();
       await s.signIn(name: 'Ayşe', email: 'a@b.co');
       final baris = s.byId('ornek-baris')!;
-      expect(s.todayTasks.firstWhere((t) => t.plant == baris).done, isFalse);
-      s.toggleTodayTask(baris);
-      expect(s.todayTasks.firstWhere((t) => t.plant == baris).done, isTrue);
+      CareTask task() => s.todayTasks.firstWhere((t) => t.id == 'water-ornek-baris');
+      expect(task().done, isFalse);
+      s.toggleTask(task());
+      expect(task().done, isTrue);
       expect(baris.needsWaterToday, isFalse);
-      s.toggleTodayTask(baris);
+      expect(s.stamps, contains(Stamp.sprout));
+      s.toggleTask(task());
       expect(baris.needsWaterToday, isTrue);
+    });
+
+    test('teşhis planı takvime eklenir, sulamaya ara verilir, kalıcıdır', () async {
+      final s = AppStore();
+      await s.load();
+      await s.signIn(name: 'Ayşe', email: 'a@b.co');
+      final baris = s.byId('ornek-baris')!;
+      final c = Diagnoser.diagnose({Symptom.wetSoil}).first;
+      s.addTreatment(baris, c.plan, pauseDays: c.pauseDays);
+      s.addNote(baris, c.title);
+      expect(baris.needsWaterToday, isFalse);
+      expect(s.upcomingTasks.where((t) => t.kind == CareKind.treat), hasLength(2));
+      expect(s.stamps, contains(Stamp.doctor));
+      final s2 = AppStore();
+      await s2.load();
+      expect(s2.treatments, hasLength(3));
+      expect(s2.notes.single.title, c.title);
+      expect(s2.byId('ornek-baris')!.needsWaterToday, isFalse);
+    });
+
+    test('gecikme seriyi sıfırlar', () async {
+      final s = AppStore();
+      await s.load();
+      await s.signIn(name: 'Ayşe', email: 'a@b.co');
+      expect(s.streak, 1);
+      s.streakStart = DateTime.now().subtract(const Duration(days: 9));
+      expect(s.streak, 10);
+      s.byId('ornek-baris')!.lastWatered = DateTime.now().subtract(const Duration(days: 40));
+      expect(s.streak, 0);
     });
 
     test('bitki ekleme, büyüme kaydı, silme', () async {
@@ -291,42 +360,75 @@ void main() {
       await t.tap(find.byKey(const ValueKey('email-continue')));
       await _go(t, 1500);
 
-      // Ana sayfa
+      // Defter
       expect(store.signedIn, isTrue);
-      expect(find.textContaining('Ayşe', findRichText: true), findsWidgets);
-      expect(find.text('2 bitkiyi sula'), findsOneWidget);
-      expect(find.text('Keman Yapraklı İncir'), findsOneWidget);
+      expect(find.text('Bitki defterim'), findsOneWidget);
+      expect(find.textContaining('İki bitki su bekliyor'), findsOneWidget);
 
-      // Bakım sekmesi
-      await t.tap(find.text('Bakım').last);
+      // Takvim
+      await t.tap(find.text('Takvim'));
       await _go(t, 1200);
-      expect(find.text('Barış Çiçeği sula'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('check-ornek-baris')));
-      await _go(t, 600);
+      expect(find.text('Barış Çiçeği: sulama'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('check-water-ornek-baris')));
+      await _go(t, 800);
       expect(store.byId('ornek-baris')!.needsWaterToday, isFalse);
-      expect(find.text('Bugün sulandı'), findsOneWidget);
-
       await t.tap(find.text('Yaklaşan'));
       await _go(t, 800);
-      expect(find.text('Paşa Kılıcı sula'), findsOneWidget);
-
-      // Alarm anahtarı
+      expect(find.text('Paşa Kılıcı: sulama'), findsOneWidget);
+      await t.scrollUntilVisible(find.byKey(const ValueKey('alarm-switch')), 200, scrollable: find.byType(Scrollable).first);
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -300));
+      await _go(t, 500);
       await t.tap(find.byKey(const ValueKey('alarm-switch')));
       await _go(t, 400);
       expect(store.alarmOn, isFalse);
 
       // Profil + çıkış
-      await t.tap(find.text('Profil').last);
+      await t.tap(find.text('Defter'));
       await _go(t, 1200);
+      await t.tap(find.byTooltip('Profil'));
+      await _go(t, 1500);
       expect(find.text('ayse@ornek.com'), findsOneWidget);
       await t.scrollUntilVisible(find.byKey(const ValueKey('sign-out')), 200, scrollable: find.byType(Scrollable).last);
       await t.drag(find.byType(Scrollable).last, const Offset(0, -400));
       await _go(t, 500);
       await t.tap(find.byKey(const ValueKey('sign-out')));
-      await _go(t, 1500);
+      await _go(t, 1800);
       expect(store.signedIn, isFalse);
       expect(find.text('Google ile devam et'), findsOneWidget);
       await _go(t, 6000);
+    });
+
+    testWidgets('teşhis → takvime plan, ışık ölçer → damga', (t) async {
+      t.view.physicalSize = const Size(1080, 2340);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      LightMeter.debugOverride = () => Stream.value(2400);
+      addTearDown(() => LightMeter.debugOverride = null);
+      final store = AppStore();
+      await store.load();
+      await store.signIn(name: 'Ayşe', email: 'a@b.co');
+      await t.pumpWidget(GreenLifeApp(store: store));
+      await _go(t, 1200);
+
+      await t.tap(find.text('Teşhis'));
+      await _go(t, 1200);
+      await t.tap(find.byKey(const ValueKey('symptom-wetSoil')));
+      await _go(t, 600);
+      await t.scrollUntilVisible(find.byKey(const ValueKey('diag-plan')), 200, scrollable: find.byType(Scrollable).first);
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await _go(t, 600);
+      await t.tap(find.byKey(const ValueKey('diag-plan')));
+      await _go(t, 1500);
+      expect(store.treatments, hasLength(3));
+      expect(find.text('Bakım takvimi'), findsOneWidget);
+
+      await t.tap(find.text('Işık'));
+      await _go(t, 1500);
+      expect(find.text('2400 lüks'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('light-hold')));
+      await _go(t, 600);
+      expect(store.stamps, contains(Stamp.light));
+      await _go(t, 5000);
     });
 
     testWidgets('bitki detayı: sulamayı kaydet ve büyüme günlüğü', (t) async {
@@ -340,8 +442,8 @@ void main() {
       await t.pumpWidget(GreenLifeApp(store: store));
       await _go(t, 1200);
 
-      await t.ensureVisible(find.text('Barış Çiçeği').first);
-      await _go(t, 400);
+      await t.tap(find.byKey(const ValueKey('home-plants')));
+      await _go(t, 1500);
       await t.tap(find.text('Barış Çiçeği').first);
       await _go(t, 1200);
       expect(find.text('Bakım özeti'), findsOneWidget);
