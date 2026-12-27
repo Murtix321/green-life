@@ -18,6 +18,7 @@ class GL {
   static const warn = Color(0xFF9B3B22);
   static const warnDot = brick;
   static const danger = Color(0xFF9B2C1A);
+  static const water = Color(0xFF3F7C9B);
 
   static const font = 'NunitoSans';
   static const serif = 'Fraunces';
