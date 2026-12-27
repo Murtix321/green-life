@@ -69,10 +69,9 @@ class _LightScreenState extends State<LightScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
-          const PageTitle('Işık ölçer', note: 'Bitkinin yerinde, ekran pencereye baksın.'),
+          const PageTitle('Işık ölçer', note: 'Bitkinin yerinde, ekran pencereye baksın.', color: GL.paper),
           const SizedBox(height: 16),
           PaperCard(
-            tape: true,
             padding: const EdgeInsets.all(18),
             child: Column(
               children: [
@@ -113,6 +112,8 @@ class _LightScreenState extends State<LightScreen> {
           InkButton(
             key: const ValueKey('light-hold'),
             label: _held == null ? 'Ölçümü sabitle' : 'Yeniden ölç',
+            color: GL.orange,
+            ink: GL.ink,
             onTap: _lux == null
                 ? null
                 : () {
@@ -122,7 +123,7 @@ class _LightScreenState extends State<LightScreen> {
           ),
           if (mine.isNotEmpty || ideas.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const Text('Buraya yakışanlar', style: GL.heading),
+            Text('Buraya yakışanlar', style: GL.heading.copyWith(color: GL.cream)),
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +172,7 @@ class _Gauge extends CustomPainter {
     final c = Offset(size.width / 2, size.height - 12);
     final r = math.min(size.width / 2 - 16, size.height - 30);
     final rect = Rect.fromCircle(center: c, radius: r);
-    const colors = [Color(0xFF6E5A35), Color(0xFF6E7F45), GL.gold];
+    const colors = [GL.green, Color(0xFF8DB58F), GL.orange];
     for (var i = 0; i < 3; i++) {
       canvas.drawArc(
           rect,
@@ -188,7 +189,7 @@ class _Gauge extends CustomPainter {
         c,
         c + Offset(math.cos(a), math.sin(a)) * (r - 4),
         Paint()
-          ..color = GL.brick
+          ..color = GL.ink
           ..strokeWidth = 5
           ..strokeCap = StrokeCap.round);
     canvas.drawCircle(c, 11, Paint()..color = GL.ink);

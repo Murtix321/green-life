@@ -5,6 +5,7 @@ import '../services/store.dart';
 import '../services/weather.dart';
 import '../theme.dart';
 import '../widgets/page.dart';
+import '../widgets/garden.dart';
 import '../widgets/paper.dart';
 import '../widgets/plant_visual.dart';
 import 'observations_screen.dart';
@@ -12,242 +13,264 @@ import 'plant_detail_screen.dart';
 import 'plants_screen.dart';
 import 'profile_screen.dart';
 
-/// Defterin ilk sayfası: yapıştırılmış bitki sayfaları, sıradaki işler, günün notu.
-class HomeScreen extends StatelessWidget {
+/// Bahçem: yeşil başlık, sayaçlı sekmeler ve karttan taşan bitkiler.
+class HomeScreen extends StatefulWidget {
   final VoidCallback onScan;
   final VoidCallback onOpenCare;
   const HomeScreen({super.key, required this.onScan, required this.onOpenCare});
 
-  static String _count(int n) => switch (n) {
-        0 => 'Bugün su bekleyen yok.',
-        1 => 'Bir bitki su bekliyor.',
-        2 => 'İki bitki su bekliyor.',
-        _ => '$n bitki su bekliyor.',
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _filter = 0;
+
+  static String _title(int n) => switch (n) {
+        0 => 'Herkes suyunu\niçti',
+        1 => 'Bir bitkin\nsu bekliyor',
+        2 => 'İki bitkin\nsu bekliyor',
+        _ => '$n bitkin\nsu bekliyor',
       };
 
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final due = store.dueToday;
-    final pages = [...store.plants]..sort((a, b) => a.daysUntilWater.compareTo(b.daysUntilWater));
-    final next = store.allTasks.where((t) => !t.done).take(3).toList();
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(0, 10, 0, 24),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
-            child: PageTitle(
-              'Bitki defterim',
-              note: '${longDate(DateTime.now())}. ${_count(due.length)}',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  InkIconButton(
-                    icon: Icons.history_rounded,
-                    tooltip: 'Tanımalarım',
-                    onTap: () => Navigator.of(context).push(glRoute(const ObservationsScreen())),
+    final all = [...store.plants]..sort((a, b) => a.daysUntilWater.compareTo(b.daysUntilWater));
+    final lists = [all, all.where((p) => p.needsWaterToday).toList(), all.where((p) => !p.needsWaterToday).toList()];
+    final shown = lists[_filter];
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        ColoredBox(
+          color: GL.sage,
+          child: Stack(
+            children: [
+              const Positioned(right: -56, bottom: -20, child: Rosette(size: 180, turns: .03)),
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 8, 14, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text('green life',
+                                style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+                          ),
+                          GlassButton(
+                            icon: Icons.history_rounded,
+                            tooltip: 'Tanımalarım',
+                            onTap: () => Navigator.of(context).push(glRoute(const ObservationsScreen())),
+                          ),
+                          const SizedBox(width: 6),
+                          GlassButton(
+                            icon: Icons.person_outline_rounded,
+                            tooltip: 'Profil',
+                            onTap: () => Navigator.of(context).push(glRoute(const SubPage(child: ProfileScreen()))),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Text(_title(due.length), key: const ValueKey('home-title'), style: GL.title.copyWith(fontSize: 34, color: GL.cream)),
+                      const SizedBox(height: 10),
+                      Text('${longDate(DateTime.now())}. Merhaba ${store.firstName}.',
+                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 10),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  InkIconButton(
-                    icon: Icons.person_outline_rounded,
-                    tooltip: 'Profil',
-                    onTap: () => Navigator.of(context).push(glRoute(const SubPage(child: ProfileScreen()))),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 18),
-          if (pages.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: PaperCard(
-                tape: true,
-                padding: const EdgeInsets.all(22),
-                child: Column(
+        ),
+        ColoredBox(
+          color: GL.sage,
+          child: Container(
+            decoration: sheetDecoration(),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    const Text('Defterin boş', style: GL.heading),
-                    const SizedBox(height: 6),
-                    const Text('İlk bitkini tarayarak ya da listeden seçerek ekle.', textAlign: TextAlign.center),
-                    const SizedBox(height: 14),
-                    InkButton(label: 'Bitki tara', icon: Icons.photo_camera_outlined, onTap: onScan),
+                    for (var i = 0; i < 3; i++)
+                      Expanded(child: _tab(i, const ['Hepsi', 'Susayan', 'Keyifli'][i], lists[i].length)),
                   ],
                 ),
-              ),
-            )
-          else
-            SizedBox(
-              height: 442,
-              child: PageView.builder(
-                controller: PageController(viewportFraction: .9),
-                itemCount: pages.length,
-                itemBuilder: (context, i) => Padding(
-                  padding: const EdgeInsets.fromLTRB(5, 10, 5, 10),
-                  child: _SpecimenPage(plant: pages[i]),
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: InkButton(
-                    key: const ValueKey('home-plants'),
-                    label: 'Tüm bitkiler (${store.plants.length})',
-                    color: GL.paper,
-                    ink: GL.ink,
-                    height: 48,
-                    onTap: () => Navigator.of(context).push(glRoute(SubPage(child: PlantsScreen(onScan: onScan)))),
+                const SizedBox(height: 8),
+                if (all.isEmpty)
+                  PaperCard(
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      children: [
+                        const Text('Bahçen boş', style: GL.heading),
+                        const SizedBox(height: 6),
+                        const Text('İlk bitkini tarayarak ya da listeden seçerek ekle.', textAlign: TextAlign.center),
+                        const SizedBox(height: 14),
+                        InkButton(label: 'Bitki tara', icon: Icons.photo_camera_outlined, onTap: widget.onScan),
+                      ],
+                    ),
+                  )
+                else if (shown.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(_filter == 1 ? 'Şu an su isteyen yok.' : 'Hepsi su bekliyor.', textAlign: TextAlign.center, style: GL.note),
                   ),
+                for (final p in shown) _PlantRow(key: ValueKey('row-${p.id}'), plant: p),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkButton(
+                        key: const ValueKey('home-plants'),
+                        label: 'Tüm bitkiler (${store.plants.length})',
+                        color: GL.paper,
+                        ink: GL.ink,
+                        height: 50,
+                        onTap: () => Navigator.of(context).push(glRoute(SubPage(child: PlantsScreen(onScan: widget.onScan)))),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: InkButton(
+                        key: const ValueKey('home-add'),
+                        label: 'Bitki ekle',
+                        icon: Icons.add_rounded,
+                        height: 50,
+                        onTap: () => showAddPlantSheet(context),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: InkButton(
-                    key: const ValueKey('home-add'),
-                    label: 'Bitki ekle',
-                    icon: Icons.add_rounded,
-                    height: 48,
-                    onTap: () => showAddPlantSheet(context),
-                  ),
+                const SizedBox(height: 14),
+                _WeatherTip(
+                  key: ValueKey('${store.cityLat},${store.cityLon}'),
+                  city: store.cityName,
+                  lat: store.cityLat,
+                  lon: store.cityLon,
                 ),
               ],
             ),
           ),
-          if (next.isNotEmpty) ...[
-            const Padding(padding: EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text('Sırada', style: GL.heading)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: PaperCard(
-                key: const ValueKey('home-next'),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                onTap: onOpenCare,
-                child: Column(children: [for (final t in next) _NextRow(task: t)]),
-              ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tab(int i, String label, int count) {
+    final on = i == _filter;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        key: ValueKey('filter-$i'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _filter = i),
+        child: Column(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: on ? GL.ink : GL.line, shape: BoxShape.circle),
+              child: Text('$count', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: on ? Colors.white : GL.ink)),
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label,
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: on ? GL.ink : const Color(0xFF6B746D))),
             ),
           ],
-          const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: _WeatherTip(
-              key: ValueKey('${store.cityLat},${store.cityLon}'),
-              city: store.cityName,
-              lat: store.cityLat,
-              lon: store.cityLon,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _NextRow extends StatelessWidget {
-  final CareTask task;
-  const _NextRow({required this.task});
-
-  @override
-  Widget build(BuildContext context) {
-    final late = AppStore.daysFromToday(task.due) <= 0;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          SizedBox(width: 46, height: 46, child: PlantVisual(task.plant, radius: 6)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(task.sub, style: GL.note.copyWith(fontSize: 18, color: late ? GL.brick : GL.greenDark)),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: GL.muted),
-        ],
-      ),
-    );
-  }
-}
-
-/// Deftere bantlanmış bitki sayfası.
-class _SpecimenPage extends StatelessWidget {
+/// Yeşil kart; bitki sol üstten taşar.
+class _PlantRow extends StatelessWidget {
   final Plant plant;
-  const _SpecimenPage({required this.plant});
+  const _PlantRow({super.key, required this.plant});
 
   @override
   Widget build(BuildContext context) {
     final p = plant;
     final store = StoreScope.of(context);
-    final watered = p.wateredToday;
-    final grown = p.growth.length >= 2 ? p.growth.last.cm - p.growth[p.growth.length - 2].cm : 0;
-    return PaperCard(
-      tape: true,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final due = p.needsWaterToday;
+    return SizedBox(
+      height: 136,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+          Positioned(
+            left: 40,
+            right: 0,
+            top: 14,
+            bottom: 8,
+            child: Pressable(
               onTap: () => Navigator.of(context).push(glRoute(PlantDetailScreen(plantId: p.id))),
-              child: DecoratedBox(
-                decoration: BoxDecoration(border: Border.all(color: GL.line)),
-                child: CustomPaint(
-                  painter: const RuledPaper(),
-                  child: SizedBox.expand(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 10, 8, 2),
-                      child: Sway(child: Hero(tag: 'plant-${p.id}', child: PlantVisual(p))),
-                    ),
-                  ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(88, 10, 76, 8),
+                decoration: BoxDecoration(
+                  color: GL.sage,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: const [BoxShadow(color: Color(0x381E3C28), blurRadius: 18, offset: Offset(0, 10), spreadRadius: -6)],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(p.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: GL.cream)),
+                    Text('${p.room}, ${p.waterLabel.toLowerCase()}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                    const SizedBox(height: 8),
+                    const FittedBox(fit: BoxFit.scaleDown, child: CareIcons()),
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GL.heading.copyWith(fontSize: 22)),
-                    Text(p.scientific,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontFamily: GL.serif, fontStyle: FontStyle.italic, fontSize: 13, color: GL.muted)),
-                  ],
-                ),
-              ),
-              Transform.rotate(
-                angle: -.06,
-                child: Text(
-                  p.currentHeight > 0
-                      ? '${p.currentHeight.toStringAsFixed(0)} cm${grown > 0 ? '\n+${grown.toStringAsFixed(0)} cm' : ''}'
-                      : p.room,
-                  textAlign: TextAlign.right,
-                  style: GL.note.copyWith(fontSize: 19, height: 1, color: GL.brick),
-                ),
-              ),
-            ],
+          Positioned(
+            left: -4,
+            top: 0,
+            bottom: 4,
+            width: 130,
+            child: IgnorePointer(
+              child: Hero(tag: 'plant-${p.id}', child: PlantVisual(p)),
+            ),
           ),
-          const SizedBox(height: 10),
-          InkButton(
-            key: ValueKey('page-water-${p.id}'),
-            label: watered ? 'Deftere işlendi' : (p.needsWaterToday ? 'Suladım, deftere yaz' : '${p.waterLabel} sulanacak'),
-            height: 50,
-            color: p.needsWaterToday ? GL.green : GL.greenDark,
-            onTap: watered || !p.needsWaterToday
-                ? null
-                : () {
-                    store.water(p);
-                    showGLSnack(context, '${p.name} sulandı. Sonraki sulama ${p.interval} gün sonra.');
-                  },
+          Positioned(
+            right: 12,
+            top: 39,
+            child: IconButton(
+              key: ValueKey('page-water-${p.id}'),
+              tooltip: due ? '${p.name} suladım' : '${p.name}: ${p.waterLabel}',
+              style: IconButton.styleFrom(
+                minimumSize: const Size(56, 56),
+                backgroundColor: due ? GL.orange : GL.paper,
+                foregroundColor: GL.ink,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              ),
+              onPressed: () {
+                if (!due) {
+                  showGLSnack(context, '${p.name}: ${p.waterLabel.toLowerCase()} sulanacak.');
+                  return;
+                }
+                store.water(p);
+                showGLSnack(context, '${p.name} sulandı. Sonraki sulama ${p.interval} gün sonra.');
+              },
+              icon: Icon(due ? Icons.water_drop_outlined : Icons.check_rounded),
+            ),
           ),
         ],
       ),

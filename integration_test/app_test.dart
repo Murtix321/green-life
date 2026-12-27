@@ -84,7 +84,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('email-continue')));
     await wait(t, 4000);
     await shot(t, '04-defter');
-    await t.drag(find.text('Bitki defterim'), const Offset(0, -500));
+    await t.drag(find.byKey(const ValueKey('home-title')), const Offset(0, -500));
     await wait(t, 1500);
     await shot(t, '05-defter-alt');
 
@@ -95,6 +95,13 @@ void main() {
     await t.tap(find.text('Paşa Kılıcı').first);
     await wait(t, 2500);
     await shot(t, '07-detay');
+    await t.ensureVisible(find.byKey(const ValueKey('interval-tile')));
+    await wait(t, 600);
+    await t.tap(find.byKey(const ValueKey('interval-tile')));
+    await wait(t, 2000);
+    await shot(t, '07b-kadran');
+    await t.binding.handlePopRoute();
+    await wait(t, 1200);
     await t.ensureVisible(find.byKey(const ValueKey('open-growth')));
     await wait(t, 600);
     await t.tap(find.byKey(const ValueKey('open-growth')));
@@ -119,18 +126,18 @@ void main() {
     await wait(t, 1500);
 
     // Takvim + damgalar
-    await t.tap(find.text('Takvim'));
+    await t.tap(find.byTooltip('Takvim'));
     await wait(t, 2000);
     await shot(t, '10-takvim');
     await t.tap(find.byKey(const ValueKey('check-water-ornek-baris')));
     await wait(t, 1200);
     await shot(t, '11-takvim-tik');
-    await t.drag(find.text('Bakım takvimi'), const Offset(0, -600));
+    await t.drag(find.byKey(const ValueKey('care-title')), const Offset(0, -700));
     await wait(t, 1500);
     await shot(t, '12-damgalar');
 
     // Teşhis
-    await t.tap(find.text('Teşhis'));
+    await t.tap(find.byTooltip('Teşhis'));
     await wait(t, 2000);
     await t.tap(find.byKey(const ValueKey('symptom-yellow')));
     await t.tap(find.byKey(const ValueKey('symptom-wetSoil')));
@@ -141,12 +148,12 @@ void main() {
     await shot(t, '14-teshis-sonuc');
 
     // Işık ölçer (emülatörün sanal sensörü)
-    await t.tap(find.text('Işık'));
+    await t.tap(find.byTooltip('Işık'));
     await wait(t, 3000);
     await shot(t, '15-isik');
 
     // Profil
-    await t.tap(find.text('Defter'));
+    await t.tap(find.byTooltip('Bahçem'));
     await wait(t, 2000);
     await t.tap(find.byTooltip('Profil'));
     await wait(t, 2000);

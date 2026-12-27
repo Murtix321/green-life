@@ -1,7 +1,7 @@
 name: green_life
 description: "Green Life - ev bitkileri için sulama alarmı, bakım rehberi ve büyüme takibi."
 publish_to: 'none'
-version: 0.4.0+4
+version: 0.5.0+5
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -34,22 +34,15 @@ flutter:
   uses-material-design: true
   assets:
     - assets/plants/
+    - assets/deco/
   fonts:
-    - family: Fraunces
+    - family: Urbanist
       fonts:
-        - asset: assets/fonts/Fraunces-SemiBold.ttf
+        - asset: assets/fonts/Urbanist-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Urbanist-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Fraunces-Bold.ttf
+        - asset: assets/fonts/Urbanist-Bold.ttf
           weight: 700
-    - family: Caveat
-      fonts:
-        - asset: assets/fonts/Caveat-SemiBold.ttf
-          weight: 600
-    - family: NunitoSans
-      fonts:
-        - asset: assets/fonts/NunitoSans-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/NunitoSans-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/NunitoSans-ExtraBold.ttf
+        - asset: assets/fonts/Urbanist-ExtraBold.ttf
           weight: 800

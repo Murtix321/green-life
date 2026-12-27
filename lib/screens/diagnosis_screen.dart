@@ -80,7 +80,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
                         label: Text(p.name),
                         selected: p.id == plant.id,
                         showCheckmark: false,
-                        backgroundColor: GL.green,
+                        backgroundColor: GL.sage,
                         selectedColor: GL.goldLight,
                         side: const BorderSide(color: GL.paper),
                         labelStyle: TextStyle(fontWeight: FontWeight.w800, color: p.id == plant.id ? GL.ink : GL.paper),
@@ -107,10 +107,9 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: cause == null
-                  ? const PaperCard(tape: true, child: Text('Gördüğün en az bir belirtiyi seç.'))
+                  ? const PaperCard(child: Text('Gördüğün en az bir belirtiyi seç.'))
                   : PaperCard(
                       key: const ValueKey('diag-result'),
-                      tape: true,
                       padding: const EdgeInsets.all(18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,7 +128,8 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
                           InkButton(
                             key: const ValueKey('diag-plan'),
                             label: 'Planı takvime ekle',
-                            color: GL.brick,
+                            color: GL.orange,
+                            ink: GL.ink,
                             onTap: () {
                               store.addTreatment(plant, cause.plan, pauseDays: cause.pauseDays);
                               store.addNote(plant, cause.title, photo: _photo);
@@ -156,7 +156,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
                 foregroundColor: GL.paper,
                 side: const BorderSide(color: GL.paper, width: 1.5),
                 minimumSize: const Size.fromHeight(50),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               ),
               icon: _photo == null
                   ? const Icon(Icons.add_a_photo_outlined)
@@ -198,7 +198,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
             color: on ? GL.goldLight : GL.paper,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(color: on ? GL.gold : Colors.transparent, width: 3),
           ),
           child: Column(

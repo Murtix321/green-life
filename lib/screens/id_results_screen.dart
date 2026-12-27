@@ -6,6 +6,7 @@ import '../services/plant_id.dart';
 import '../services/plant_info.dart';
 import '../services/store.dart';
 import '../theme.dart';
+import '../widgets/garden.dart';
 import '../widgets/paper.dart';
 import '../widgets/plant_visual.dart';
 import 'plant_detail_screen.dart';
@@ -66,33 +67,57 @@ class IdResultsScreen extends StatelessWidget {
     final others = [for (final c in obs.candidates) if (c != best) c];
     final added = obs.plantId != null && store.byId(obs.plantId!) != null;
 
+    final care = CareDb.match(best.scientific, family: best.family);
     return Scaffold(
-      body: PaperBackground(
+      backgroundColor: GL.sage,
+      body: LightStatusBar(
         child: SafeArea(
+          bottom: false,
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.fromLTRB(8, 4, 14, 4),
                 child: Row(
                   children: [
-                    InkIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
+                    const BackLink(),
                     const Expanded(
-                      child: Text('Sonuçlar', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      child: Text('Sonuçlar',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
                     ),
-                    InkIconButton(
-                      icon: Icons.more_horiz_rounded,
-                      tooltip: 'Daha fazla',
-                      onTap: () => _more(context, obs),
-                    ),
+                    const SizedBox(width: 34),
+                    GlassButton(icon: Icons.more_horiz_rounded, tooltip: 'Daha fazla', onTap: () => _more(context, obs)),
                   ],
                 ),
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                  padding: EdgeInsets.zero,
                   children: [
-                    _PhotoRow(obs: obs),
-                    const SizedBox(height: 14),
+                    _Hero(obs: obs),
+                    Container(
+                      decoration: sheetDecoration(),
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _PhotoRow(obs: obs),
+                          const SizedBox(height: 14),
+                          if (care != null) ...[
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _Fact(Icons.water_drop_outlined, '${care.waterEveryDays} günde', 'su'),
+                                  const SizedBox(width: 10),
+                                  _Fact(Icons.thermostat_rounded, care.temperature, 'sıcaklık'),
+                                  const SizedBox(width: 10),
+                                  _Fact(Icons.wb_sunny_outlined, care.light, 'ışık'),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
                     Rise(child: _BestCard(obs: obs, c: best)),
                     if (best.confidence != Confidence.high) ...[
                       const SizedBox(height: 10),
@@ -136,15 +161,22 @@ class IdResultsScreen extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 11, color: GL.muted),
                     ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              Container(
+                color: GL.paperDeep,
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 14 + MediaQuery.paddingOf(context).bottom),
                 child: InkButton(
                   key: const ValueKey('add-identified'),
-                  label: added ? 'Bitkilerimde · aç' : 'Bitkilerime ekle · alarm kur',
+                  label: added ? 'Bahçemde, aç' : 'Bahçeme ekle',
                   icon: added ? Icons.check_rounded : Icons.add_rounded,
+                  height: 56,
+                  color: GL.orange,
+                  ink: GL.ink,
                   onTap: () => addCandidateToPlants(context, obs, best),
                 ),
               ),
@@ -190,6 +222,90 @@ class IdResultsScreen extends StatelessWidget {
       showGLSnack(context, 'Tanıma silindi.');
     }
   }
+}
+
+/// İlk fotoğraf büyük, köşelerde tarama çerçevesi.
+class _Hero extends StatelessWidget {
+  final Observation obs;
+  const _Hero({required this.obs});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget corner(Alignment a) {
+      const side = BorderSide(color: GL.cream, width: 3);
+      final top = a.y < 0, left = a.x < 0;
+      return Align(
+        alignment: a,
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                top: top ? side : BorderSide.none,
+                bottom: top ? BorderSide.none : side,
+                left: left ? side : BorderSide.none,
+                right: left ? BorderSide.none : side,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 290,
+      child: Stack(
+        children: [
+          const Positioned(left: -80, top: 20, child: Rosette(size: 180, turns: .08)),
+          const Positioned(right: -50, bottom: -10, child: Rosette(size: 130, turns: -.06, blue: true)),
+          Center(
+            child: SizedBox(
+              width: 244,
+              height: 270,
+              child: Stack(
+                children: [
+                  if (obs.photos.isNotEmpty)
+                    Center(child: photoOrAsset(obs.photos.first.path, width: 210, height: 240, radius: 28)),
+                  corner(Alignment.topLeft),
+                  corner(Alignment.topRight),
+                  corner(Alignment.bottomLeft),
+                  corner(Alignment.bottomRight),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final String label;
+  const _Fact(this.icon, this.value, this.label);
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: PaperCard(
+          radius: 20,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: Column(
+            children: [
+              Icon(icon, color: GL.green, size: 22),
+              const SizedBox(height: 4),
+              Text(value,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w800)),
+              Text(label, style: const TextStyle(fontSize: 12, color: GL.muted)),
+            ],
+          ),
+        ),
+      );
 }
 
 class _PhotoRow extends StatelessWidget {
@@ -287,7 +403,13 @@ class _BestCard extends StatelessWidget {
                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: confidenceColor(c.confidence))),
               ),
               const Spacer(),
-              Text('%${c.percent}', style: const TextStyle(fontSize: 26, fontFamily: GL.serif, fontWeight: FontWeight.w700)),
+              Container(
+                width: 66,
+                height: 66,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: GL.green, shape: BoxShape.circle),
+                child: Text('%${c.percent}', style: const TextStyle(fontSize: 19, color: Colors.white, fontWeight: FontWeight.w800)),
+              ),
             ],
           ),
           const SizedBox(height: 8),

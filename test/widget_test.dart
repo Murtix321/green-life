@@ -362,11 +362,11 @@ void main() {
 
       // Defter
       expect(store.signedIn, isTrue);
-      expect(find.text('Bitki defterim'), findsOneWidget);
-      expect(find.textContaining('İki bitki su bekliyor'), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-title')), findsOneWidget);
+      expect(find.textContaining('İki bitkin'), findsOneWidget);
 
       // Takvim
-      await t.tap(find.text('Takvim'));
+      await t.tap(find.byTooltip('Takvim'));
       await _go(t, 1200);
       expect(find.text('Barış Çiçeği: sulama'), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('check-water-ornek-baris')));
@@ -383,7 +383,7 @@ void main() {
       expect(store.alarmOn, isFalse);
 
       // Profil + çıkış
-      await t.tap(find.text('Defter'));
+      await t.tap(find.byTooltip('Bahçem'));
       await _go(t, 1200);
       await t.tap(find.byTooltip('Profil'));
       await _go(t, 1500);
@@ -410,7 +410,7 @@ void main() {
       await t.pumpWidget(GreenLifeApp(store: store));
       await _go(t, 1200);
 
-      await t.tap(find.text('Teşhis'));
+      await t.tap(find.byTooltip('Teşhis'));
       await _go(t, 1200);
       await t.tap(find.byKey(const ValueKey('symptom-wetSoil')));
       await _go(t, 600);
@@ -420,9 +420,9 @@ void main() {
       await t.tap(find.byKey(const ValueKey('diag-plan')));
       await _go(t, 1500);
       expect(store.treatments, hasLength(3));
-      expect(find.text('Bakım takvimi'), findsOneWidget);
+      expect(find.byKey(const ValueKey('care-title')), findsOneWidget);
 
-      await t.tap(find.text('Işık'));
+      await t.tap(find.byTooltip('Işık'));
       await _go(t, 1500);
       expect(find.text('2400 lüks'), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('light-hold')));
@@ -446,8 +446,8 @@ void main() {
       await _go(t, 1500);
       await t.tap(find.text('Barış Çiçeği').first);
       await _go(t, 1200);
-      expect(find.text('Bakım özeti'), findsOneWidget);
-      expect(find.text('Su istiyor'), findsOneWidget);
+      expect(find.byKey(const ValueKey('log-water')), findsOneWidget);
+      expect(find.text('Bugün sula'), findsOneWidget);
 
       await t.tap(find.byKey(const ValueKey('log-water')));
       await _go(t, 800);
@@ -470,6 +470,41 @@ void main() {
       expect(store.byId('ornek-baris')!.currentHeight, 35);
       await _go(t, 2000);
     });
+    testWidgets('sulama kadranı: sayıyı seç ve kaydet', (t) async {
+      t.view.physicalSize = const Size(1080, 2340);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      final store = AppStore();
+      await store.load();
+      await store.signIn(name: 'Ayşe', email: 'a@b.co');
+      await t.pumpWidget(GreenLifeApp(store: store));
+      await _go(t, 1200);
+      await t.tap(find.byKey(const ValueKey('home-plants')));
+      await _go(t, 1500);
+      await t.tap(find.text('Barış Çiçeği').first);
+      await _go(t, 1200);
+      await t.ensureVisible(find.byKey(const ValueKey('interval-tile')));
+      await _go(t, 500);
+      await t.tap(find.byKey(const ValueKey('interval-tile')));
+      await _go(t, 1200);
+      final now = store.byId('ornek-baris')!.waterEveryDays;
+      await t.ensureVisible(find.byKey(ValueKey('dial-${now + 2}')));
+      await _go(t, 300);
+      await t.tap(find.byKey(ValueKey('dial-${now + 2}')));
+      await _go(t, 400);
+      await t.ensureVisible(find.byKey(const ValueKey('interval-save')));
+      await _go(t, 300);
+      await t.tap(find.byKey(const ValueKey('interval-save')));
+      await _go(t, 1200);
+      expect(store.byId('ornek-baris')!.waterEveryDays, now + 2);
+
+      // Şeritten başka bitkiye geç
+      await t.tap(find.byKey(const ValueKey('rail-ornek-pasa')));
+      await _go(t, 1200);
+      expect(find.byKey(const ValueKey('detail-ornek-pasa')), findsOneWidget);
+      await _go(t, 5000);
+    });
+
     testWidgets('tanıma akışı: 2 foto + organ → sonuçlar → tür → bitkilerime ekle → tanımalarım', (t) async {
       t.view.physicalSize = const Size(1080, 2340);
       t.view.devicePixelRatio = 3;
@@ -539,7 +574,7 @@ void main() {
       await _go(t, 2000);
       expect(store.plants.length, before + 1);
       expect(store.observations.single.plantId, isNotNull);
-      expect(find.text('Bakım özeti'), findsOneWidget);
+      expect(find.byKey(const ValueKey('log-water')), findsOneWidget);
       await _go(t, 4000);
     });
 

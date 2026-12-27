@@ -48,7 +48,7 @@ class _StampMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = on ? ink : const Color(0xFF7A6A48);
+    final color = on ? ink : GL.muted;
     return Semantics(
       label: '${stamp.label}: ${on ? 'kazanıldı' : stamp.hint}',
       excludeSemantics: true,

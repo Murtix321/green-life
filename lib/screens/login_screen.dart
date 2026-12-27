@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/auth.dart';
 import '../services/store.dart';
 import '../theme.dart';
+import '../widgets/garden.dart';
 import '../widgets/paper.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -69,88 +70,82 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final h = MediaQuery.sizeOf(context).height;
+    final size = MediaQuery.sizeOf(context);
     return Scaffold(
-      body: PaperBackground(
-        color: GL.kraft,
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: FloatY(
-                    child: Hero(
-                      tag: 'login-plant',
-                      child: Image.asset('assets/plants/incir.webp', height: h * .42, fit: BoxFit.contain,
-                          semanticLabel: 'Beyaz saksıda keman yapraklı incir'),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                child: Rise(
-                  child: PaperCard(
-                                        padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.eco_rounded, size: 18, color: GL.greenDark),
-                            SizedBox(width: 6),
-                            Text('Green Life',
-                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: GL.greenDark)),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        const Text('Bitki defterini aç', style: GL.title),
-                        const Text('bitkilerin seni çok sevecek.', style: GL.note),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Sulama gününü hatırlatır, bakımı öğretir, büyümesini kaydeder.',
-                          style: TextStyle(fontSize: 13, height: 1.5, color: GL.muted),
-                        ),
-                        const SizedBox(height: 16),
-                        InkButton(
-                          key: const ValueKey('google-login'),
-                          label: 'Google ile devam et',
-                          busy: _busy,
-                          onTap: _google,
-                          leading: Container(
-                            width: 26,
-                            height: 26,
-                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                            alignment: Alignment.center,
-                            child: const Text('G',
-                                style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w900, fontSize: 15)),
+      backgroundColor: GL.sage,
+      body: LightStatusBar(
+        child: Stack(
+          children: [
+            const Positioned(right: -90, top: -60, child: Rosette(size: 300, turns: .02)),
+            const Positioned(left: -80, top: 130, child: Rosette(size: 190, turns: -.04, blue: true)),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text('green life', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+                    Expanded(
+                      child: Center(
+                        child: FloatY(
+                          child: Hero(
+                            tag: 'login-plant',
+                            child: Image.asset('assets/plants/baris.webp',
+                                width: size.width * .85, fit: BoxFit.contain, semanticLabel: 'Çiçek açmış barış çiçeği'),
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        PaperCard(
-                          key: const ValueKey('email-login'),
-                                                    padding: EdgeInsets.zero,
-                          onTap: _busy ? () {} : _email,
-                          child: const SizedBox(
-                            height: 48,
-                            width: double.infinity,
-                            child: Center(
-                              child: Text('E-posta ile giriş yap',
-                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      ),
+                    ),
+                    Rise(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final line in const ['Bitkin susamadan', 'haberin olsun'])
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(line, style: GL.title.copyWith(fontSize: 38, color: GL.cream)),
+                            ),
+                          const SizedBox(height: 12),
+                          const Text('Fotoğrafını çek, adını öğren. Gerisini takvim hatırlatsın.',
+                              style: TextStyle(fontSize: 17, height: 1.35, color: Colors.white)),
+                          const SizedBox(height: 22),
+                          InkButton(
+                            key: const ValueKey('google-login'),
+                            label: 'Google ile devam et',
+                            busy: _busy,
+                            height: 56,
+                            color: Colors.white,
+                            ink: GL.ink,
+                            onTap: _google,
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 56,
+                            child: OutlinedButton(
+                              key: const ValueKey('email-login'),
+                              onPressed: _busy ? null : _email,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: Color(0x80FFFFFF), width: 1.5),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                textStyle: const TextStyle(fontFamily: GL.font, fontWeight: FontWeight.w800, fontSize: 17),
+                              ),
+                              child: const Text('E-posta ile giriş yap'),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        const Center(
-                          child: Text('Tamamen ücretsiz', style: TextStyle(fontSize: 12, color: GL.muted)),
-                        ),
-                      ],
+                          const SizedBox(height: 10),
+                          const Text('Tamamen ücretsiz',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

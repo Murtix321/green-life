@@ -1,51 +1,54 @@
 import 'package:flutter/material.dart';
 
-/// "Bitki defteri" renkleri ve tipografisi: kraft kapak, kâğıt sayfa, mürekkep, orman yeşili.
+/// Adaçayı yeşili, krem başlık, beyaz panel, turuncu vurgu.
 class GL {
-  static const kraft = Color(0xFFC9AD83); // defter kapağı (zemin)
-  static const paper = Color(0xFFFBF6EA); // sayfa
-  static const paperDeep = Color(0xFFF2EAD6); // sayfa içindeki koyu alan
-  static const line = Color(0xFFD8CBB0); // cetvel çizgisi / kenarlık
-  static const tape = Color(0xFFE9D9A8); // kâğıt bant
+  static const sage = Color(0xFF55795D); // yeşil zemin ve kartlar
+  static const cream = Color(0xFFF4E9AA); // yeşil üstünde başlık
+  static const orange = Color(0xFFF0A058); // asıl eylem
+  static const kraft = sage;
+  static const paper = Color(0xFFFFFFFF); // kart
+  static const paperDeep = Color(0xFFF5F6F3); // panel zemini
+  static const line = Color(0xFFE2E6DF);
+  static const tape = cream;
 
-  static const ink = Color(0xFF2B241A); // ana yazı
-  static const muted = Color(0xFF574B33); // ikincil yazı (kâğıt üstünde)
-  static const green = Color(0xFF2F4A33); // ana düğme (orman)
-  static const greenDark = Color(0xFF4D5D2B); // vurgu yazı (yosun)
-  static const brick = Color(0xFFA8442A); // damga, uyarı
-  static const goldLight = Color(0xFFF3D27A);
+  static const ink = Color(0xFF16211A);
+  static const muted = Color(0xFF5A645D);
+  static const green = Color(0xFF3A5A44); // koyu yeşil (düğme, seçili)
+  static const greenDark = Color(0xFF3A5A44);
+  static const brick = Color(0xFFA85A1C); // turuncunun yazıda okunan koyusu
+  static const goldLight = cream;
   static const gold = Color(0xFFE3B62F);
   static const warn = Color(0xFF9B3B22);
   static const warnDot = brick;
   static const danger = Color(0xFF9B2C1A);
   static const water = Color(0xFF3F7C9B);
 
-  static const font = 'NunitoSans';
-  static const serif = 'Fraunces';
-  static const hand = 'Caveat';
+  static const font = 'Urbanist';
+  static const serif = 'Urbanist';
+  static const hand = 'Urbanist';
 
   /// Sayfa başlığı.
-  static const title = TextStyle(fontFamily: serif, fontWeight: FontWeight.w700, fontSize: 29, height: 1.15, color: ink);
+  static const title = TextStyle(fontFamily: font, fontWeight: FontWeight.w800, fontSize: 32, height: 1.1, letterSpacing: -.5, color: ink);
 
   /// Bölüm / kart başlığı.
-  static const heading = TextStyle(fontFamily: serif, fontWeight: FontWeight.w700, fontSize: 20, height: 1.2, color: ink);
+  static const heading = TextStyle(fontFamily: font, fontWeight: FontWeight.w800, fontSize: 20, height: 1.2, color: ink);
 
-  /// El yazısı not.
-  static const note = TextStyle(fontFamily: hand, fontWeight: FontWeight.w600, fontSize: 21, height: 1.15, color: ink);
+  /// Alt başlık.
+  static const note = TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 16, height: 1.3, color: ink);
 
   static ThemeData theme() {
     final base = ThemeData(
       useMaterial3: true,
       fontFamily: font,
       colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green, surface: paper),
-      scaffoldBackgroundColor: kraft,
+      scaffoldBackgroundColor: paperDeep,
     );
     return base.copyWith(
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink, fontFamily: font),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: ink),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.all(paper),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? green : const Color(0xFFB9A57E)),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? green : const Color(0xFFB7C0B8)),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
       bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Colors.transparent),

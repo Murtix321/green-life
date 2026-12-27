@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/garden.dart';
 import '../widgets/paper.dart';
 import 'care_screen.dart';
 import 'diagnosis_screen.dart';
@@ -30,58 +31,67 @@ class _ShellState extends State<Shell> {
       2 => DiagnosisScreen(onSaved: () => _go(1)),
       _ => const LightScreen(),
     };
-    final background = switch (_tab) { 1 => GL.paper, 2 => GL.green, _ => GL.kraft };
-    return Scaffold(
-      body: PaperBackground(
-        color: background,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 380),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, a) => FadeTransition(
-            opacity: a,
-            child: SlideTransition(position: Tween(begin: const Offset(.04, 0), end: Offset.zero).animate(a), child: child),
-          ),
-          child: KeyedSubtree(key: ValueKey(_tab), child: page),
+    final green = _tab >= 2;
+    final background = green ? GL.sage : GL.paperDeep;
+    final body = PaperBackground(
+      color: background,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 380),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, a) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(position: Tween(begin: const Offset(.04, 0), end: Offset.zero).animate(a), child: child),
         ),
+        child: KeyedSubtree(key: ValueKey(_tab), child: page),
       ),
+    );
+    return Scaffold(
+      body: LightStatusBar(child: body),
       bottomNavigationBar: ColoredBox(
-        color: const Color(0xFF243A28),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 70,
-            child: Row(
-              children: [
-                _NavItem(icon: Icons.menu_book_rounded, label: 'Defter', active: _tab == 0, onTap: () => _go(0)),
-                _NavItem(icon: Icons.calendar_today_rounded, label: 'Takvim', active: _tab == 1, onTap: () => _go(1)),
-                Expanded(
-                  child: Center(
-                    child: Semantics(
-                      button: true,
-                      label: 'Bitki tara',
-                      child: Tooltip(
-                        message: 'Bitki tara',
-                        child: Pressable(
-                          onTap: _scan,
-                          child: Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: GL.brick,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: GL.paper, width: 2),
+        color: background,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: GL.paper,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            boxShadow: [BoxShadow(color: Color(0x1A142819), blurRadius: 20, offset: Offset(0, -6))],
+          ),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 76,
+              child: Row(
+                children: [
+                  _NavItem(icon: Icons.home_outlined, label: 'Bahçem', active: _tab == 0, onTap: () => _go(0)),
+                  _NavItem(icon: Icons.calendar_today_rounded, label: 'Takvim', active: _tab == 1, onTap: () => _go(1)),
+                  Expanded(
+                    child: Center(
+                      child: Semantics(
+                        button: true,
+                        label: 'Bitki tara',
+                        child: Tooltip(
+                          message: 'Bitki tara',
+                          child: Pressable(
+                            onTap: _scan,
+                            child: Container(
+                              width: 60,
+                              height: 60,
+                              decoration: BoxDecoration(
+                                color: GL.orange,
+                                borderRadius: BorderRadius.circular(22),
+                                boxShadow: const [BoxShadow(color: Color(0x59A05A1E), blurRadius: 16, offset: Offset(0, 8))],
+                              ),
+                              child: const Icon(Icons.photo_camera_outlined, color: GL.ink, size: 28),
                             ),
-                            child: const Icon(Icons.photo_camera_outlined, color: GL.paper, size: 26),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                _NavItem(icon: Icons.healing_rounded, label: 'Teşhis', active: _tab == 2, onTap: () => _go(2)),
-                _NavItem(icon: Icons.wb_sunny_outlined, label: 'Işık', active: _tab == 3, onTap: () => _go(3)),
-              ],
+                  _NavItem(icon: Icons.wb_sunny_outlined, label: 'Işık', active: _tab == 3, onTap: () => _go(3)),
+                  _NavItem(icon: Icons.healing_rounded, label: 'Teşhis', active: _tab == 2, onTap: () => _go(2)),
+                ],
+              ),
             ),
           ),
         ),
@@ -98,34 +108,22 @@ class _NavItem extends StatelessWidget {
   const _NavItem({required this.icon, required this.label, required this.active, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
-    final color = active ? GL.goldLight : GL.paper;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: active,
-        label: label,
-        excludeSemantics: true,
-        child: InkResponse(
-          onTap: onTap,
-          radius: 34,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedScale(
-                scale: active ? 1.14 : 1,
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOutBack,
-                child: Icon(icon, size: 23, color: color),
+  Widget build(BuildContext context) => Expanded(
+        child: Center(
+          child: Semantics(
+            selected: active,
+            child: IconButton(
+              tooltip: label,
+              onPressed: onTap,
+              iconSize: 25,
+              style: IconButton.styleFrom(
+                minimumSize: const Size(52, 52),
+                backgroundColor: active ? GL.sage : Colors.transparent,
+                foregroundColor: active ? Colors.white : GL.muted,
               ),
-              const SizedBox(height: 3),
-              Text(label,
-                  maxLines: 1,
-                  style: TextStyle(fontFamily: GL.serif, fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
-            ],
+              icon: Icon(icon),
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }

@@ -45,7 +45,7 @@ class PageTitle extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(title, style: GL.title.copyWith(color: color))),
+              Expanded(child: Text(title, style: GL.title.copyWith(color: color == GL.paper ? GL.cream : color))),
               if (trailing != null) trailing!,
             ],
           ),
