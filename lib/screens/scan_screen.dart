@@ -488,7 +488,7 @@ class _Thumb extends StatelessWidget {
                     width: 62,
                     height: 62,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(color: GL.mint, child: const Icon(Icons.eco_rounded, color: GL.greenDark))),
+                    errorBuilder: (_, __, ___) => Container(color: GL.paperDeep, child: const Icon(Icons.eco_rounded, color: GL.greenDark))),
               ),
             ),
             Positioned(

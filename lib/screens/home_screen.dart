@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../models/care.dart';
 import '../models/plant.dart';
 import '../services/store.dart';
 import '../services/weather.dart';
