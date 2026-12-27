@@ -67,10 +67,12 @@ class _CareScreenState extends State<CareScreen> {
             ),
           for (var i = 0; i < tasks.length; i++) _TaskRow(key: ValueKey(tasks[i].id), task: tasks[i]),
           const SizedBox(height: 22),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 10,
             children: [
-              const Expanded(child: Text('Damgaların', style: GL.heading)),
+              const Text('Damgaların', style: GL.heading),
               Text('${store.streak} gün gecikmesiz', style: GL.note.copyWith(color: GL.brick)),
             ],
           ),
